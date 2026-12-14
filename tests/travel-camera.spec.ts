@@ -91,3 +91,11 @@ test('reduced motion cancels a flight and applies the destination directly', () 
   h.step(1000);
   expect(h.frame()).toEqual(target);
 });
+
+test('visits less than three screen pixels apart settle at their exact coordinates', () => {
+  const h = harness();
+  const target = { x: 600.1, y: 180.1, scale: 10 };
+  h.motion.move(target, 1000);
+  expect(h.frame()).toEqual(target);
+  expect(h.pending()).toBe(0);
+});

@@ -1,27 +1,30 @@
 import { type RefObject, useLayoutEffect, useSyncExternalStore } from 'react';
-import { daylight, initialLighting, nightfall } from './lighting';
+import { daylight, initialLighting } from './lighting';
 
 export function useThemeColor(surface: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const element = surface.current;
     if (!element) return;
-    document.getElementById('initial-night-theme')?.remove();
+    document.getElementById('initial-theme')?.remove();
+    document.getElementById('initial-page-color')?.remove();
     // Next can stream a replacement viewport tag after the route has mounted.
     // Match it to the displayed frame, including on a workerless first paint.
     const syncTheme = () => {
+      const color = element.dataset.edgeColor ?? daylight;
+      document.documentElement.style.setProperty('--color-page', color);
       const theme = document.querySelector<HTMLMetaElement>(
         'meta[name="theme-color"]'
       );
-      if (theme)
-        theme.content = element.hasAttribute('data-dark')
-          ? nightfall
-          : daylight;
+      if (theme && theme.content !== color) theme.content = color;
     };
     const observer = new MutationObserver(syncTheme);
     observer.observe(document.head, { childList: true });
-    observer.observe(element, { attributeFilter: ['data-dark'] });
+    observer.observe(element, { attributeFilter: ['data-edge-color'] });
     syncTheme();
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty('--color-page');
+    };
   }, [surface]);
 }
 

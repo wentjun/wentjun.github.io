@@ -1,16 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { currentLocation } from './places';
 
-function readingOffset(list: HTMLElement) {
-  return Math.min(list.clientHeight * 0.3, 100);
+function readableTop(list: HTMLElement) {
+  return parseFloat(getComputedStyle(list).scrollPaddingTop);
 }
 
 export default function useTravelStory() {
   const [selectedId, setSelectedId] = useState(currentLocation.id);
-  const [scrollEdges, setScrollEdges] = useState({
-    before: false,
-    after: true,
-  });
+  const [hasMoreBelow, setHasMoreBelow] = useState(true);
   const selectedRef = useRef(currentLocation.id);
   const lastScroll = useRef(0);
   const historyRef = useRef<HTMLElement>(null);
@@ -34,22 +31,38 @@ export default function useTravelStory() {
             : 1;
       list.scrollBy({ top: event.deltaY * unit, behavior: 'instant' });
     };
-    let touch: { x: number; y: number } | null = null;
+    let touch: { x: number; y: number; scrolling: boolean } | null = null;
     const onTouchStart = (event: TouchEvent) => {
       touch =
         event.touches.length === 1
-          ? { x: event.touches[0].clientX, y: event.touches[0].clientY }
+          ? {
+              x: event.touches[0].clientX,
+              y: event.touches[0].clientY,
+              scrolling: false,
+            }
           : null;
     };
     const onTouchMove = (event: TouchEvent) => {
-      if (!touch || event.touches.length !== 1) return;
+      if (!touch || event.touches.length !== 1) {
+        touch = null;
+        return;
+      }
       const next = event.touches[0];
       const delta = touch.y - next.clientY;
-      if (Math.abs(delta) > Math.abs(touch.x - next.clientX)) {
-        event.preventDefault();
-        list.scrollBy({ top: delta, behavior: 'instant' });
+      if (!touch.scrolling) {
+        // Decide once from the start point. A wobble during a horizontal
+        // stroke must not turn petting the cat into a change of destination.
+        const dx = Math.abs(touch.x - next.clientX);
+        if (Math.max(dx, Math.abs(delta)) <= 7) return;
+        if (dx >= Math.abs(delta)) {
+          touch = null;
+          return;
+        }
+        touch.scrolling = true;
       }
-      touch = { x: next.clientX, y: next.clientY };
+      event.preventDefault();
+      list.scrollBy({ top: delta, behavior: 'instant' });
+      touch.y = next.clientY;
     };
     const onTouchEnd = () => {
       touch = null;
@@ -73,23 +86,19 @@ export default function useTravelStory() {
     if (!list) return;
     let frame = 0;
     const rows = Array.from(list.querySelectorAll<HTMLElement>('[data-visit]'));
-    let positions: { id: string; center: number; height: number }[] = [];
-    let readingPosition = 0;
+    let positions: { id: string; top: number; height: number }[] = [];
+    let readableStart = 0;
     let layoutChanged = false;
-    const updateEdges = () => {
-      const before = list.scrollTop > 2;
-      const after = list.scrollTop + list.clientHeight < list.scrollHeight - 2;
-      setScrollEdges((previous) =>
-        previous.before === before && previous.after === after
-          ? previous
-          : { before, after }
+    let width = list.clientWidth;
+    let height = list.clientHeight;
+    const updateBottomFade = () => {
+      setHasMoreBelow(
+        list.scrollTop + list.clientHeight < list.scrollHeight - 2
       );
     };
     const updateLayout = () => {
       const previousPositions = positions;
-      const previousReadingPosition = readingPosition;
-      const availableHeight =
-        list.parentElement?.clientHeight ?? list.clientHeight;
+      const previousStart = readableStart;
       const listTop = list.getBoundingClientRect().top;
       const scrollTop = list.scrollTop;
       // Content-relative positions stay constant during scrolling.
@@ -97,32 +106,56 @@ export default function useTravelStory() {
         const bounds = row.getBoundingClientRect();
         return {
           id: row.dataset.visit ?? currentLocation.id,
-          center: bounds.top - listTop + scrollTop + bounds.height / 2,
+          top: bounds.top - listTop + scrollTop,
           height: bounds.height,
         };
       });
-      // End the viewport partway through a visit, rather than on a year heading.
-      const peek = positions
-        .map(({ center, height }) => center + height * 0.3)
-        .findLast((bottom) => bottom <= availableHeight);
-      list.style.setProperty('--list-window', `${peek ?? availableHeight}px`);
-      readingPosition = readingOffset(list);
+      readableStart = readableTop(list);
       const lastRow = positions.at(-1);
-      // Let the final row reach the same reading position as every other row.
+      // Leave enough space to align the entire last row below the top fade.
       const tail = lastRow
-        ? Math.max(
-            0,
-            list.clientHeight - readingPosition - lastRow.height / 2 + 1
-          )
+        ? Math.max(0, list.clientHeight - readableStart - lastRow.height)
         : 0;
+      const resized =
+        width !== list.clientWidth || height !== list.clientHeight;
+      width = list.clientWidth;
+      height = list.clientHeight;
+      // The browser can clamp scrollTop when the compact rows get shorter.
+      const anchored =
+        scrollTop === lastScroll.current ||
+        (scrollTop < lastScroll.current &&
+          scrollTop + height >= list.scrollHeight - 1);
       list.style.setProperty('--story-tail', `${tail}px`);
-      updateEdges();
+      // A height breakpoint or a wrapped bold label can move a row. Preserve
+      // the visit on resize and keep explicitly aligned rows below the fade.
+      // Don't snap a free scroll when the user stops between rows.
+      const index = positions.findIndex(
+        (row) => row.id === selectedRef.current
+      );
+      const previous = previousPositions[index];
+      const chosen = positions[index];
+      const aligned =
+        previous && Math.abs(previous.top - scrollTop - previousStart) < 1;
+      const moved =
+        previous?.top !== chosen?.top ||
+        previousStart !== readableStart ||
+        scrollTop !== lastScroll.current;
+      if (anchored && chosen && moved && (resized || aligned)) {
+        list.scrollTop = Math.max(2, chosen.top - readableStart);
+        lastScroll.current = list.scrollTop;
+        layoutChanged = false;
+        updateBottomFade();
+        return;
+      }
+      updateBottomFade();
       // A scroll may have used the old cache before ResizeObserver ran.
       if (
         previousPositions.length > 0 &&
-        (previousReadingPosition !== readingPosition ||
+        (previousStart !== readableStart ||
           positions.some(
-            (row, index) => row.center !== previousPositions[index].center
+            (row, index) =>
+              row.top !== previousPositions[index].top ||
+              row.height !== previousPositions[index].height
           ))
       ) {
         layoutChanged = true;
@@ -131,18 +164,20 @@ export default function useTravelStory() {
     };
     const followScroll = () => {
       frame = 0;
-      updateEdges();
+      if (width !== list.clientWidth || height !== list.clientHeight)
+        updateLayout();
+      updateBottomFade();
       if (list.scrollTop === lastScroll.current && !layoutChanged) return;
       layoutChanged = false;
       lastScroll.current = list.scrollTop;
-      const readingLine = list.scrollTop + readingPosition;
-      let next = currentLocation.id;
-      if (list.scrollTop > 4) {
-        for (const row of positions) {
-          if (row.center > readingLine) break;
-          next = row.id;
-        }
-      }
+      // Follow the first dot below the fade, even across a year break.
+      const line = list.scrollTop + readableStart;
+      const next =
+        list.scrollTop <= 1
+          ? currentLocation.id
+          : (positions.find((row) => row.top + row.height / 2 >= line)?.id ??
+            positions.at(-1)?.id ??
+            currentLocation.id);
       if (next !== selectedRef.current) {
         selectedRef.current = next;
         setSelectedId(next);
@@ -177,13 +212,13 @@ export default function useTravelStory() {
       if (row && list) {
         const bounds = row.getBoundingClientRect();
         list.scrollTo({
-          top:
+          top: Math.max(
+            2,
             list.scrollTop +
-            bounds.top -
-            list.getBoundingClientRect().top +
-            bounds.height / 2 -
-            readingOffset(list) +
-            1,
+              bounds.top -
+              list.getBoundingClientRect().top -
+              readableTop(list)
+          ),
           behavior: 'instant',
         });
       }
@@ -199,6 +234,6 @@ export default function useTravelStory() {
     selectPlace,
     historyRef,
     mapScrollRef,
-    scrollEdges,
+    hasMoreBelow,
   };
 }

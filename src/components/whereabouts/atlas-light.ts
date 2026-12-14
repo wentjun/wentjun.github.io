@@ -4,6 +4,7 @@ import {
   contrast,
   type Light,
   lightingAt,
+  setEdgeColor,
   singaporeMinute,
   stillAt,
 } from '../home/lighting';
@@ -23,6 +24,7 @@ export function attachAtlasLight(
     if (displayed === frame && rendered) return;
     displayed = rendered ? frame : undefined;
     const dark = frame.sun < 0.5;
+    setEdgeColor(atlas, frame);
     atlas.toggleAttribute('data-dark', dark);
     atlas.toggleAttribute('data-rendered', rendered);
     atlas.style.setProperty('--crop-y', `${50 - 35 * frame.sun}%`);

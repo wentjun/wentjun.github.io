@@ -13,6 +13,7 @@ import {
   contrast,
   type Light,
   lightingAt,
+  setEdgeColor,
   singaporeMinute,
   soft,
   stillAt,
@@ -52,6 +53,7 @@ export function attachRoom(
     illuminate(frame, shade);
     const { sun } = frame;
     const dark = sun < 0.5;
+    setEdgeColor(room, frame);
     room.toggleAttribute('data-dark', dark);
     room.toggleAttribute('data-rendered', rendered);
     room.style.setProperty('--dusk', `${contrast(frame) * 100}%`);

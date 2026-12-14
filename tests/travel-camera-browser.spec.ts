@@ -30,20 +30,17 @@ async function geometry(page: Page, selected: Place) {
   return page.evaluate(
     ({ selected, entries }) => {
       const land = document
-        .querySelector('fieldset svg image')
+        .querySelector('[data-travel-map] svg image')
         ?.getBoundingClientRect();
       if (!land) throw new Error('Missing land');
       const errors = [
         ...document.querySelectorAll<HTMLElement>(
-          'fieldset button[data-place-ids]'
+          '[data-travel-map] [data-place-id]'
         ),
       ].map((pin) => {
-        const place =
-          pin.dataset.active === 'true'
-            ? selected
-            : entries.find(
-                (entry) => entry.id === pin.dataset.placeIds?.split(' ')[0]
-              );
+        const place = pin.hasAttribute('data-selected-pin')
+          ? selected
+          : entries.find((entry) => entry.id === pin.dataset.placeId);
         if (!place) throw new Error('Missing place');
         const bounds = pin.getBoundingClientRect();
         return Math.hypot(
@@ -54,8 +51,7 @@ async function geometry(page: Page, selected: Place) {
           land.y +
             ((90 - place.latitude) / 180) * land.height -
             bounds.y -
-            bounds.height / 2 -
-            (pin.hasAttribute('data-expanded-pin') ? 44 : 0)
+            bounds.height / 2
         );
       });
       return {
@@ -79,7 +75,7 @@ for (const width of [390, 1440]) {
     await page.clock.install();
     await page.goto('/whereabouts');
     await expect(
-      page.locator('fieldset button[data-place-ids]').first()
+      page.locator('[data-travel-map] [data-place-id]').first()
     ).toBeAttached();
     await page.clock.pauseAt(new Date(Date.now() + 1000));
     const initial = await geometry(page, currentLocation);

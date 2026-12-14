@@ -380,10 +380,10 @@
   inherits: true;
   initial-value: 1;
 }
-.cat .socket {
+:is(.cat, .companion) .socket {
   --openness: 1;
 }
-.cat:is([data-asleep], [data-blink]) .socket {
+:is(.cat, .companion):is([data-asleep], [data-blink]) .socket {
   --openness: 0;
 }
 .eye {
@@ -415,7 +415,7 @@
   .room::before {
     background-position: 72% 0%;
   }
-  .head {
+  .cat .head {
     scale: 1.15;
   }
 }
@@ -507,14 +507,14 @@
     transform: rotate(var(--tilt, 0deg));
     transition: transform 360ms ease-out;
   }
-  .cat[data-asleep] .head {
+  :is(.cat, .companion)[data-asleep] .head {
     transform: translateY(5px) rotate(-7deg);
     transition: transform 1650ms cubic-bezier(0.39, 0.02, 0.16, 1) 210ms;
   }
-  .cat[data-rising] .head {
+  :is(.cat, .companion)[data-rising] .head {
     transition: transform 720ms cubic-bezier(0.21, 0.55, 0.25, 1) 140ms;
   }
-  .cat[data-pet] .head {
+  :is(.cat, .companion)[data-pet] .head {
     transform: rotate(0deg);
     transition: transform 180ms ease-out;
   }
@@ -523,28 +523,28 @@
     transition-duration: 90ms;
   }
 
-  .cat .socket {
+  :is(.cat, .companion) .socket {
     transition: --openness 165ms cubic-bezier(0.26, 0.12, 0.22, 1);
   }
-  .cat[data-blink] .socket {
+  :is(.cat, .companion)[data-blink] .socket {
     transition: --openness 120ms ease-in-out;
   }
-  .cat[data-switch] .socket {
+  :is(.cat, .companion)[data-switch] .socket {
     transition: --openness 230ms cubic-bezier(0.3, 0.06, 0.21, 1);
   }
-  .cat[data-slow] .socket {
+  :is(.cat, .companion)[data-slow] .socket {
     transition: --openness 320ms ease-in-out;
   }
-  .cat[data-opening] .socket {
+  :is(.cat, .companion)[data-opening] .socket {
     transition: --openness 425ms cubic-bezier(0.26, 0.08, 0.23, 1);
   }
-  .cat[data-asleep] .socket {
+  :is(.cat, .companion)[data-asleep] .socket {
     transition: --openness 570ms ease-in-out;
   }
-  .cat[data-rising] .socket {
+  :is(.cat, .companion)[data-rising] .socket {
     transition: --openness 455ms cubic-bezier(0.28, 0.35, 0.23, 1);
   }
-  .cat[data-switch][data-blink] .socket {
+  :is(.cat, .companion)[data-switch][data-blink] .socket {
     transition: --openness 145ms cubic-bezier(0.4, 0, 0.3, 1);
   }
 }

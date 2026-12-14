@@ -427,6 +427,14 @@ test('night lighting is ready before hydration and returns without a client scri
     await expect(cat).toBeDisabled();
     await expect(room).toHaveAttribute('data-dark', '');
     await expect(theme.first()).toHaveAttribute('content', '#121e2e');
+    await expect(page.locator('html')).toHaveCSS(
+      'background-color',
+      'rgb(18, 30, 46)'
+    );
+    await expect(page.locator('body')).toHaveCSS(
+      'background-color',
+      'rgb(18, 30, 46)'
+    );
     expect(
       await room.evaluate(
         (el) => getComputedStyle(el, '::before').backgroundImage

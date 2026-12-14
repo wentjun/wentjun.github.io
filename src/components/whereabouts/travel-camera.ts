@@ -36,10 +36,15 @@ export function createCameraMotion(
         from.scale === target.scale
       )
         return;
+      const distance =
+        Math.hypot(target.x - from.x, target.y - from.y) * target.scale;
+      // Close stops can be a pixel apart. Do not spend a full pan on them.
+      if (distance < 3 && from.scale === target.scale) {
+        update(target);
+        return;
+      }
       // Widen only beyond a screen of travel, capped at 25% less detail.
-      const screens =
-        (Math.hypot(target.x - from.x, target.y - from.y) * target.scale) /
-        Math.max(1, viewport);
+      const screens = distance / Math.max(1, viewport);
       const widen = Math.min(0.25, Math.max(0, screens - 1) * 0.12);
       const duration = widen > 0 ? 720 : 420;
       const start = clock.now();

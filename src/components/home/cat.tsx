@@ -45,9 +45,27 @@ export function Cat() {
       aria-hidden="true"
       focusable="false"
     >
+      <path
+        data-tail=""
+        d="M100 90C132 90 174 83 174 54C174 24 125 23 132 52"
+        stroke="#0a090a"
+        strokeWidth="5.5"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <CatHead prefix="cat" />
+      <Paw x={4} />
+      <Paw x={76} />
+    </svg>
+  );
+}
+
+export function CatHead({ prefix }: { prefix: string }) {
+  return (
+    <>
       <defs>
         <linearGradient
-          id="cat-shade"
+          id={`${prefix}-shade`}
           gradientUnits="userSpaceOnUse"
           x1="13"
           y1="5"
@@ -59,7 +77,7 @@ export function Cat() {
           ))}
         </linearGradient>
         <filter
-          id="cat-edge"
+          id={`${prefix}-edge`}
           x="-25%"
           y="-35%"
           width="150%"
@@ -82,19 +100,11 @@ export function Cat() {
           </feMerge>
         </filter>
       </defs>
-      <path
-        data-tail=""
-        d="M100 90C132 90 174 83 174 54C174 24 125 23 132 52"
-        stroke="#0a090a"
-        strokeWidth="5.5"
-        strokeLinecap="round"
-        fill="none"
-      />
       <g
         data-head=""
         className={styles.head}
-        filter="url(#cat-edge)"
-        fill="url(#cat-shade)"
+        filter={`url(#${prefix}-edge)`}
+        fill={`url(#${prefix}-shade)`}
       >
         <path d="M18 44C18 23 32 13 55 13S92 24 92 44C92 62 77 65 55 65S18 61 18 44Z" />
         <path
@@ -110,8 +120,6 @@ export function Cat() {
         <Eye x={40} />
         <Eye x={70} />
       </g>
-      <Paw x={4} />
-      <Paw x={76} />
-    </svg>
+    </>
   );
 }

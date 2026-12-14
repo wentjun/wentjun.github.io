@@ -1,6 +1,6 @@
 ---
 name: "Wen Tjun — Singapore Light"
-description: "A room and travel atlas that follow Singapore light, with a black cat on the homepage."
+description: "A room and travel atlas that follow Singapore light, with a black cat that plays with the map pin."
 colors:
   daylight: "#cedbd8"
   day-ink: "#100f0e"
@@ -11,6 +11,8 @@ colors:
   atlas-dawn: "#abbfca"
   atlas-dusk: "#344761"
   cat: "#0a090a"
+  cat-seam: "#3b343b"
+  wall-transition: "#62788f"
   amber: "#ffc23c"
   pale-mineral: "#e5eae9"
   deep-slate: "#243337"
@@ -18,7 +20,7 @@ colors:
   warm-ivory: "#fff4e6"
   mist-rule: "#abb7b6"
   sage-rule: "#a6b3b0"
-  marker-outline: "#71867f"
+  marker-outline: "#81938f"
 typography:
   display:
     fontFamily: "var(--font-sans), Arial, sans-serif"
@@ -38,84 +40,64 @@ typography:
     fontWeight: 450
     lineHeight: 1.25
     letterSpacing: "-0.025em"
-  map-place-desktop-max:
+  map-place:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "130px"
-    fontWeight: 710
-    lineHeight: 0.98
+    fontSize: "clamp(62px, 8vw, 130px)"
+    fontWeight: 725
+    lineHeight: 0.99
     letterSpacing: "-0.04em"
-  map-place-tablet-min:
+  map-place-compact:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "44px"
-    fontWeight: 710
-    lineHeight: 0.98
+    fontSize: "clamp(42px, 12.7vw, 72px)"
+    fontWeight: 725
+    lineHeight: 0.99
     letterSpacing: "-0.04em"
-  map-place-tablet-max:
-    fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "76px"
-    fontWeight: 710
-    lineHeight: 0.98
-    letterSpacing: "-0.04em"
-  map-place-phone-max:
-    fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "64px"
-    fontWeight: 710
-    lineHeight: 0.98
-    letterSpacing: "-0.04em"
-  map-place-short:
-    fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "50px"
-    fontWeight: 710
-    lineHeight: 0.98
-    letterSpacing: "-0.04em"
-  map-brand-compact:
+  map-brand:
     fontFamily: "var(--font-sans), Arial, sans-serif"
     fontSize: "26px"
-    fontWeight: 760
+    fontWeight: 740
+  map-brand-compact:
+    fontFamily: "var(--font-sans), Arial, sans-serif"
+    fontSize: "21px"
+    fontWeight: 740
   map-visit:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "20px"
+    fontSize: "21px"
     fontWeight: 500
   map-visit-compact:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "18px"
+    fontSize: "19px"
     fontWeight: 500
+  map-country:
+    fontFamily: "var(--font-sans), Arial, sans-serif"
+    fontSize: "clamp(15px, 1.28vw, 20px)"
+    fontWeight: 400
+  map-year-compact:
+    fontFamily: "var(--font-sans), Arial, sans-serif"
+    fontSize: "15px"
+    fontWeight: 620
   map-attribution:
     fontFamily: "var(--font-sans), Arial, sans-serif"
     fontSize: "12px"
     fontWeight: 400
-  map-picker-count:
-    fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "13px"
-    fontWeight: 400
-    lineHeight: 1.3
   map-status:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "15px"
-    fontWeight: 500
+    fontSize: "clamp(16px, 1.34vw, 24px)"
+    fontWeight: 460
     lineHeight: 1.4
   map-year:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "16px"
-    fontWeight: 500
+    fontSize: "17px"
+    fontWeight: 620
   map-date:
     fontFamily: "var(--font-sans), Arial, sans-serif"
     fontSize: "14px"
   map-date-compact:
     fontFamily: "var(--font-sans), Arial, sans-serif"
     fontSize: "13px"
-  map-picker-title:
-    fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "16px"
-    fontWeight: 500
-    lineHeight: 1.3
-  map-picker-detail:
-    fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "14px"
 rounded:
   link-focus: "3px"
   cat-focus: "9px"
-  map-visit-control: "4px"
 spacing:
   paragraph-gap: "0.5em"
   phone-row-gap: "0.75rem"
@@ -135,11 +117,6 @@ components:
     backgroundColor: "{colors.nightfall}"
     textColor: "{colors.night-ink}"
     height: "100svh"
-  map-visit-picker:
-    backgroundColor: "{colors.daylight}"
-    textColor: "{colors.day-ink}"
-    padding: "8px 12px 12px"
-    width: "min(320px, calc(100vw - 32px))"
 ---
 
 # Singapore Light
@@ -149,6 +126,8 @@ components:
 Wen Tjun’s name and the small black cat share a line. The introduction sits below them, with the links near the floor of the viewport. The wall fills the screen. Light through leaves and the window gives the room its depth. Keep the words on the wall itself, with no panel or shadow behind the type.
 
 The scene follows Singapore time wherever the visitor is. The initial still and live canvas share the same framing. On screens up to 700px wide, both use the position `72% 0%`. On wider screens the crop follows the light. During a transition, text and browser theme follow the displayed frame.
+
+On both pages, the document background and browser theme share a solid tint from the wall’s ambient and indirect light. This carries the scene into Safari’s margins without moving the content. The initial tint follows the selected still. After hydration it follows the clock and the cat, with the day and night colors below as endpoints.
 
 | Role                        | Day                       | Night                |
 | --------------------------- | ------------------------- | -------------------- |
@@ -176,7 +155,7 @@ Links rest as plain text. Hover and keyboard focus bring in an underline and swa
 
 - A click, tap or keyboard activation on the cat switches lighting. Its accessible name stays “Night lighting” and its pressed state indicates night. A gentle stroke can prompt a blink. The next tap still works.
 - Reduced motion keeps the switch available and leaves the room still. The fallback image can follow the switch if the worker is unavailable. With JavaScript disabled the introduction, skip link and five destinations remain available.
-- Skip to links focuses the navigation in place. Browser Back restores the selected light for that visit. After a keyboard trip to Whereabouts, focus returns to Whereabouts and the next keyboard stop is Write to me. A pointer visit does not request that focus. Both home links on the map carry the lighting choice into a new entry without requesting focus on Whereabouts.
+- Skip to links focuses the navigation in place. Browser Back restores the selected light for that visit. After a keyboard trip to Whereabouts, focus returns to Whereabouts and the next keyboard stop is Write to me. A pointer visit does not request that focus. The home link on the map carries the lighting choice into a new entry without requesting focus on Whereabouts.
 
 See the [room styles](src/components/home/home.module.css), [lighting schedule](src/components/home/lighting.ts), [room behavior](src/components/home/room.ts) and [homepage tests](tests/home-interactions.spec.ts).
 
@@ -190,47 +169,25 @@ On `/whereabouts`, the map, selected place and chronological history share the l
 
 The cat’s choice follows links between the two pages. Browser Back, Forward and reload restore the choice recorded on that entry. It expires when the natural light catches up or the local period ends. A direct visit follows Singapore time.
 
-Daylight uses warm black ink and brick red on pale blue-green. Night uses cool white and peach on deep blue. The background approaches `atlas-dawn` or `atlas-dusk` near the ink change. The picker follows the same palette on an opaque surface. Muted text mixes 83% ink into the background. Selection adds a ring and enlarges the location dot from 9px to 13px. Selected rows use heavier city text, an edged dot and a 7% ink wash. Hover uses 4%.
+Daylight uses warm black ink and brick red on pale blue-green. Night uses cool white and peach on deep blue. The background approaches `atlas-dawn` or `atlas-dusk` near the ink change.
+The sage map multiplies into daylight and sits at 68% opacity at night. Its edges soften behind the reading areas. Preserve the wall across the header, history, geography and title. Choosing a destination leaves the lighting unchanged.
 
-**The Continuous Atlas Rule.** Keep the wall continuous across the header, history, title and water. Fade the geography behind the reading areas, leaving markers sharp. The bottom fade runs from 31% to 54% on desktop and 61% to 77% at widths up to 800px. The sage map multiplies into the daylight wall and sits at 68% opacity at night.
+### History and place names
 
-### Typography and layout
+The arrow and Wen Tjun form one home link. On wider screens the history runs down the left and the selected place sits below the map on the right. Phone portrait stacks the map and place above the history. Short landscape keeps both columns. The selected city uses the homepage typeface at weight 725 with tight tracking. The country sits beneath it unless it repeats the city. The status reads “Currently in”, “Was in” or “Heading to”, with a full month and year for a dated visit.
 
-Every Whereabouts text role inherits the existing bundled proportional sans via `var(--font-sans), Arial, sans-serif`. `src/app/layout.tsx` loads `src/app/fonts/sans.woff2` as a local variable font with weights 100–900. Titles, statuses, dates, years, controls, popover content, and mobile text are real DOM text using that font, not lettering baked into artwork. The homepage uses the same typeface.
+At the top of the history, show the current location. As the list scrolls, select the first visit whose row centre clears the top fade and pin that visit’s year. Let the list stop anywhere without snapping. Keep the same visit when the viewport changes height or rotates. A fine line separates years. Ordinary rows rely on spacing. A 6px accent dot and heavier name mark the selected visit. Hovering another row only underlines its city. Keep the inset keyboard focus outline clear of both fades.
 
-| Role                    | Desktop                                                                   | Compact / short screens                                                                                               |
-| ----------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Selected place          | `clamp(58px, 8vw, 130px)`, weight 710, line height 0.98, tracking −0.04em | At ≤800px: `clamp(44px, 10vw, 76px)`; ≤540px: `clamp(42px, 12vw, 64px)`; height ≤650px: 50px, or 40px at ≤540px width |
-| Wordmark                | 30px, weight 760, tracking −0.04em                                        | 26px at ≤800px                                                                                                        |
-| Visit city              | 20px, weight 500 (600 selected), tracking −0.5px                          | 18px at ≤800px                                                                                                        |
-| Country                 | 16px below the selected place; 13px in history                            | Selected-place country becomes 14px at ≤800px; history stays 13px                                                     |
-| Temporal status         | 15px, weight 500, line height 1.4                                         | Unchanged, including short phones                                                                                     |
-| Year / date             | 16px, weight 500 / 14px                                                   | Dates become 13px at ≤800px                                                                                           |
-| Map attribution         | 12px                                                                      | 12px                                                                                                                  |
-| Picker title and city   | 16px; title weight 500, line height 1.3; selected option weight 600       | Unchanged                                                                                                             |
-| Picker detail and Close | 14px                                                                      | 14px                                                                                                                  |
-| Picker visit count      | Hidden above 800px                                                        | 13px, weight 400, line height 1.3 at ≤800px, regardless of height                                                     |
+Scrolling the list, rolling the wheel over the map or swiping vertically moves through the same chronological sequence. A row click selects an exact visit. Within the history, arrows step through visits, Home returns to the current location and End reaches the oldest visit. The footer offers a shortcut back to the current location and a Natural Earth credit when height permits. On short screens scroll to the top to return.
 
-**The Proportional Atlas Rule.** Use the bundled sans everywhere on Whereabouts, including statuses, year/date, popover, and mobile. Keep captions in natural case with normal spacing; no monospace, uppercase transformations, or tracked captions. Preserve the selected-place title's existing 130px maximum with its implemented −0.04em tracking.
+### Map and motion
 
-The page fills `100svh`; travel history scrolls independently. Visit rows use an inset keyboard-focus outline so the scroll container does not clip its sides. Above 800px, history and map detail occupy separate columns: 340px history with a 52px gap, reducing to 310px with a 32px gap at 801–1100px. At ≤800px they stack, with map detail above history. Header minimum heights are 76px desktop, 60px at ≤800px, 56px at ≤540px, and 48px on screens ≤650px high. Visit rows have a 76px minimum height, or 68px at ≤800px. The attribution link has a 44px minimum height. On short screens (height ≤650px), the footer remains hidden to preserve map and history space.
+Each city and country pair has one geographic point. The history keeps every visit, including repeated dates at the same point. The 4.5px marks are illustrative. The active point has a 12px center and a thin outer ring. Let nearby marks overlap, keeping the inside of the selection ring clear. Keep dots and the cat out of the header, history and place text. The map has no clickable targets or extra list of destinations.
 
-### Navigation and visit picker
-
-The existing scroll-driven navigation remains: scrolling history changes the selected visit; vertical wheel and single-finger gestures over the map feed that same history. Pinch-to-zoom and horizontal gestures retain their browser behavior. History rows and visible map markers also select visits; the map measures history and status/title bounds, disables and hides map controls intersecting either reading surface, and keeps those visits selectable from the history list. Status copy remains “Currently in”, “Was in”, or “Heading to” with the selected visit date when applicable.
-
-“Back to home” pairs its text with a 16px left arrow drawn with a 1.3px current-color stroke, round caps and joins. The decorative icon is hidden from assistive technology; the link retains its text name and 44px target height.
-
-Grouped map markers open a native popover titled “Visits near [city]”; repeat visits confined to one city use “Visits to [city]”. Each option retains its country and date. No additional “Across all dates” subtitle is needed. Placement accounts for the trigger, selected location dot, neighboring pins, header, and viewport edges. The picker heading and Close button remain fixed while only the options scroll. At widths ≤540px and heights ≤700px, the picker uses the viewport width minus 32px, sits 16px above the bottom when there is room below its selected pin and place detail, and caps its height at 55% of the viewport. At all mobile widths (≤800px), regardless of height, a visit count with a 4px gap below the picker heading makes the full set apparent. If fewer than 144px remain for the short-phone placement, the picker falls back to its pin-aware placement candidates. Long lists scroll within the available space using a thin themed scrollbar; the fixed header stays outside that scrolling region. Close and Escape restore focus; selection or viewport changes dismiss stale context. The expanded map trigger retains its intentional 4px corner radius. Its minimum size is 160×44px with 8px vertical and 12px horizontal padding; it grows with enlarged text, up to the viewport width minus 32px. Measured control dimensions determine the offset above the selected pin and exclusion bounds for the header, reading surfaces, and neighboring markers.
-
-### Preserved interaction choices
-
-Keep the compact dot-and-chevron cluster symbol and the expanded “Nearby visits” label. The selected history row retains its mineral-edged rust dot and stronger city weight; the dot links list selection to the map pin.
-
-The history's bottom fade and partially visible next row provide the scrolling cue. Do not add introductory scroll instructions. The implemented fade is 32px while more history remains, and disappears at the end; the top fade is 12px when earlier history is available. Returning to the scroll origin restores the current location. No separate “Back to now” control is included, keeping the mobile interface restrained.
+The [travelling cat](src/components/whereabouts/travelling-cat.tsx) appears beside the selected ring once the camera settles. It faces the pin from the less crowded side. Its eyes follow the cursor across the page. A horizontal stroke over its head can prompt a blink. A vertical swipe still navigates. The [body animation](src/components/whereabouts/play-body.ts) keeps the feet planted while the cat reaches and flicks its tail. A return to Singapore gets a slow blink. After a quiet pause the cat can play again, then settle into a breathing nap. Reduced motion keeps a still pose. Forced colors hide the cat.
 
 ### Camera motion
 
-**The Latest Selection Rule.** Each selection cancels the pending camera frame and starts from the current interpolated position. Nearby travel takes 420ms; travel beyond one viewport width takes 720ms and widens progressively, capped at a 25% reduction in scale. Position uses smoothstep easing (`t² × (3 − 2t)`); widening uses a sine-squared envelope and returns to the destination scale. Repeat visits to the same city share geometry and do not restart movement. Reduced motion, first measurement, and resize apply the destination immediately. Country highlighting fades over 450ms with `ease`, or changes instantly under reduced motion.
+**The Latest Selection Rule.** Each selection cancels the pending camera frame and starts from the current interpolated position. Stops less than three screen pixels apart settle immediately. Other nearby travel takes 420ms; travel beyond one viewport width takes 720ms and widens progressively, capped at a 25% reduction in scale. Position uses smoothstep easing (`t² × (3 − 2t)`); widening uses a sine-squared envelope and returns to the destination scale. Repeat visits to the same city share geometry and do not restart movement. Reduced motion, first measurement, and resize apply the destination immediately. Country highlighting fades over 450ms with `ease`, or changes instantly under reduced motion.
 
 Evidence: `src/components/whereabouts/whereabouts.module.css`, `whereabouts.tsx`, `travel-map.tsx`, `travel-camera.ts`, and `use-travel-story.ts`; `src/app/layout.tsx`; `src/styles/global.css`; `public/world-map.svg`; `scripts/generate-travel-map.py`.

@@ -1,5 +1,5 @@
 import { createCanopy } from './canopy';
-import { type Light, soft } from './lighting';
+import { indirectLight, type Light, soft } from './lighting';
 
 export const width = 768;
 export const height = 512;
@@ -43,7 +43,7 @@ export function createProjection(
         const q = sill + slope * (1 - u) - v;
         const aperture = soft(0.5 + q / edge) * soft((0.91 - q) / 0.28);
         const pool =
-          (0.19 + 0.81 * aperture) *
+          (indirectLight + (1 - indirectLight) * aperture) *
           soft((u - 0.15 + 0.32 * v) / 0.58) *
           (1 - 0.58 * v);
         const glow = moon * (0.58 + 0.3 * u + 0.065 * (1 - v));

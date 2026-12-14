@@ -1,6 +1,58 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 const at = (hour: string) => new Date(`2026-12-14T${hour}:00+08:00`);
+
+async function edgeColor(page: Page) {
+  const theme = page.locator('meta[name="theme-color"]').first();
+  const color = await theme.getAttribute('content');
+  if (!color) throw new Error('Missing browser color');
+  const rgb = color
+    .slice(1)
+    .match(/../g)
+    ?.map((hex) => parseInt(hex, 16));
+  for (const layer of ['html', 'body']) {
+    await expect(page.locator(layer)).toHaveCSS(
+      'background-color',
+      `rgb(${rgb?.join(', ')})`
+    );
+  }
+  return color;
+}
+
+test('the page edges follow Singapore light, route changes and the cat', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.setFixedTime(at('18:30'));
+  await page.goto('/');
+  const cat = page.getByRole('button', { name: 'Night lighting' });
+  await expect(page.locator('main')).toHaveAttribute('data-rendered', '');
+  const gold = await edgeColor(page);
+  expect(gold).not.toBe('#cedbd8');
+  await page.getByRole('link', { name: 'Whereabouts' }).click();
+  await expect(page.locator('[data-atlas]')).toHaveAttribute(
+    'data-rendered',
+    ''
+  );
+  expect(await edgeColor(page)).toBe(gold);
+  await page.getByRole('link', { name: /Wen Tjun/ }).click();
+  await expect(cat).toBeEnabled();
+  await cat.click();
+  await expect(page.locator('main')).toHaveAttribute('data-dark', '');
+  expect(await edgeColor(page)).toBe('#121e2e');
+  await page.getByRole('link', { name: 'Whereabouts' }).click();
+  await expect(page.locator('[data-atlas]')).toHaveAttribute(
+    'data-rendered',
+    ''
+  );
+  expect(await edgeColor(page)).toBe('#121e2e');
+  await page.reload();
+  await expect(page.locator('[data-atlas]')).toHaveAttribute(
+    'data-rendered',
+    ''
+  );
+  expect(await edgeColor(page)).toBe('#121e2e');
+});
 
 test('selecting a visit changes the map but keeps the Singapore wall', async ({
   page,
@@ -38,15 +90,19 @@ test('the atlas follows the room through golden hour, night and sunrise without 
   const atlas = page.locator('[data-atlas]');
   const still = () =>
     atlas.evaluate((el) => getComputedStyle(el, '::before').backgroundImage);
-  await expect(page.locator('[data-pin-count]').first()).toBeAttached();
+  await expect(page.locator('[data-place-id]').first()).toBeAttached();
   await expect.poll(still).toContain('/1110.webp');
   await expect(atlas).toHaveCSS('color-scheme', 'light');
+  const gold = await edgeColor(page);
   await page.clock.fastForward(40 * 60000);
   await expect.poll(still).toContain('/1150.webp');
   await expect(atlas).toHaveCSS('color-scheme', 'dark');
+  const dusk = await edgeColor(page);
+  expect(dusk).not.toBe('#121e2e');
   await page.clock.fastForward(12 * 3600000 + 5 * 60000);
   await expect.poll(still).toContain('/435.webp');
   await expect(atlas).toHaveCSS('color-scheme', 'light');
+  expect(new Set([gold, dusk, await edgeColor(page)]).size).toBe(3);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Singapore');
 });
 
@@ -90,6 +146,10 @@ test('a direct visit has night lighting before hydration and keeps the pin clear
   try {
     await page.goto('/whereabouts', { waitUntil: 'commit' });
     await expect(atlas).toHaveAttribute('data-dark', '');
+    expect(await edgeColor(page)).toBe('#121e2e');
+    const visit = page.locator('[data-visit="seogwipo-2026-05"]');
+    await expect(visit).toContainText('Seogwipo');
+    await expect(visit.getByRole('button')).toHaveCount(0);
     expect(
       await atlas.evaluate(
         (el) => getComputedStyle(el, '::before').backgroundImage

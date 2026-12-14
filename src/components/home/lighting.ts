@@ -41,6 +41,39 @@ function stop(
 
 export type Light = ReturnType<typeof stop>['light'];
 
+// The browser margins have no window or foliage. Tint the two wall bases
+// with the same ambient shift and indirect light as the shaded projection.
+const channels = [1, 3, 5].map((i) => ({
+  day: parseInt(daylight.slice(i, i + 2), 16),
+  night: parseInt(nightfall.slice(i, i + 2), 16),
+}));
+export const indirectLight = 0.19;
+
+export function edgeColor({ sun, r, g, b, red, green, blue }: Light) {
+  const ambient = [r, g, b];
+  const incident = [red, green, blue];
+  return (
+    '#' +
+    channels
+      .map(({ day, night }, i) => {
+        const value =
+          night +
+          (day - night) * sun +
+          ambient[i] +
+          indirectLight * incident[i];
+        return Math.max(0, Math.min(255, Math.round(value)))
+          .toString(16)
+          .padStart(2, '0');
+      })
+      .join('')
+  );
+}
+
+export function setEdgeColor(surface: HTMLElement, frame: Light) {
+  const color = edgeColor(frame);
+  if (surface.dataset.edgeColor !== color) surface.dataset.edgeColor = color;
+}
+
 // Local minute, daylight, ambient shift, incident light, window, foliage.
 // The last stop repeats midnight so the projection wraps continuously.
 // biome-ignore format: keep the lighting schedule readable by column.
@@ -127,6 +160,9 @@ export function stillAt(minute: number, dark: boolean) {
 // Static export has no request-time clock. Seed the CSS fallback before
 // the wall is parsed, from the same stops as the hydrated renderer.
 const curve = stops.map(({ minute, light }) => [minute, light.sun]);
+const stillColors = Object.fromEntries(
+  stillMinutes.map((minute) => [minute, edgeColor(lightingAt(minute))])
+);
 export const initialLighting = `(() => {
   const local = Date.now()/60000 + 480;
   let minute = local % 1440;
@@ -149,13 +185,16 @@ export const initialLighting = `(() => {
   room.style.setProperty('--still','url("/room/stills/'+nearest%1440+'.webp")');
   room.style.setProperty('--crop-y',(50-35*sun)+'%');
   room.style.setProperty('--dusk',Math.abs(sun-.5)<.32?'100%':'0%');
-  // React matches the exported meta tag by content during hydration.
-  // Give the browser a temporary first match without changing that tag.
+  // Keep the exported root and meta attributes intact for hydration.
   const theme = document.querySelector('meta[name="theme-color"]');
-  if(sun<.5 && theme) {
-    const night = theme.cloneNode();
-    night.id = 'initial-night-theme';
-    night.content = '${nightfall}';
-    theme.before(night);
+  const color = ${JSON.stringify(stillColors)}[nearest%1440];
+  if (theme && color !== theme.content) {
+    const tint = theme.cloneNode();
+    tint.id = 'initial-theme';
+    tint.content = color;
+    const style = document.createElement('style');
+    style.id = 'initial-page-color';
+    style.textContent = ':root{--color-page:'+color+'}';
+    theme.before(tint,style);
   }
 })();`;

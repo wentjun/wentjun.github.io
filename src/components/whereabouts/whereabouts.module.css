@@ -6,7 +6,13 @@
   --accent: #88220f;
   --muted: color-mix(in srgb, var(--ink) 83%, var(--paper));
   --rule: color-mix(in srgb, var(--ink) 16%, transparent);
-  --surface: color-mix(in srgb, var(--ink) 7%, var(--paper));
+  --side: clamp(28px, 5.2vw, 100px);
+  --rail: clamp(260px, 22vw, 366px);
+  --gap: clamp(32px, 5.5vw, 112px);
+  --head: clamp(64px, 10svh, 88px);
+  --indent: 16px;
+  --row: 70px;
+  --title: clamp(62px, 8vw, 130px);
   color-scheme: light;
   font-family: var(--font-sans), Arial, sans-serif;
   position: relative;
@@ -84,10 +90,6 @@
   color: inherit;
   text-decoration: none;
 }
-.page a:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 .page button {
   font: inherit;
   color: inherit;
@@ -115,187 +117,171 @@
 .header,
 .main,
 .footer {
-  margin-inline: 44px;
+  margin-inline: var(--side);
   pointer-events: none;
+  position: relative;
+  z-index: 2;
 }
 .header a,
-.footer a,
-.history {
+.history,
+.footer > * {
   pointer-events: auto;
 }
 .header {
-  position: relative;
-  z-index: 3;
-  min-height: 76px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid color-mix(in srgb, var(--muted) 25%, transparent);
+  min-height: var(--head);
 }
 .brand {
-  font-size: 30px;
-  font-weight: 760;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 740;
+  font-size: 26px;
   letter-spacing: -0.04em;
   min-height: 44px;
-  display: flex;
-  align-items: center;
-}
-.brand span {
-  color: var(--accent);
-}
-.back {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-}
-.back svg {
-  flex-shrink: 0;
 }
 .main {
-  padding-top: 32px;
+  padding-top: clamp(12px, 3svh, 42px);
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  z-index: 2;
 }
-
-.status {
-  font-size: 15px;
-  line-height: 1.4;
-  color: var(--ink);
-  font-weight: 500;
-}
-
 .explorer {
   display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
-  gap: 52px;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  gap: var(--gap);
   flex: 1;
   min-height: 0;
   padding-bottom: 16px;
 }
-.history {
-  max-height: 640px;
-  grid-column: 1;
-  grid-row: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 0 22px;
-  background: transparent;
-  border-top: 1px solid var(--rule);
-}
 .mapColumn {
   grid-column: 2;
   grid-row: 1;
-  min-width: 0;
   display: flex;
   flex-direction: column;
   justify-content: end;
-  padding-bottom: 34px;
+  padding-bottom: 2svh;
+  min-width: 0;
 }
 .detail {
-  display: flex;
-  justify-content: space-between;
-  align-items: end;
-  gap: 24px;
+  container-type: inline-size;
+}
+.status {
+  font-size: clamp(16px, 1.34vw, 24px);
+  letter-spacing: -0.025em;
+  font-weight: 460;
 }
 .detail h1 {
-  font-size: clamp(58px, 8vw, 130px);
-  font-weight: 710;
-  line-height: 0.98;
+  font-size: var(--title);
+  margin: 10px 0 0 -0.034em;
+  line-height: 0.99;
+  font-weight: 725;
   letter-spacing: -0.04em;
-  margin-top: 12px;
   overflow-wrap: anywhere;
 }
-.placeTitle > span {
-  display: block;
-  margin-top: 12px;
-  font-size: 16px;
-  font-weight: 400;
-  letter-spacing: 0;
-  color: var(--muted);
+.detail h1[data-long] {
+  font-size: min(var(--title), 11cqi);
 }
-.placeTitle > span:empty {
-  display: none;
+.placeTitle > .country {
+  display: block;
+  font-size: clamp(15px, 1.28vw, 20px);
+  margin-top: 12px;
+  line-height: 1.2;
+  min-height: 1.2em;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  padding-left: 0.1em;
+  color: var(--muted);
 }
 .detail .note {
-  margin-top: 12px;
   font-size: 14px;
+  margin-top: 12px;
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 .footer {
-  position: relative;
-  z-index: 2;
   display: flex;
+  align-items: center;
   justify-content: flex-end;
-  gap: 20px;
-  font-size: 12px;
+  min-height: 54px;
+  padding-bottom: 8px;
   color: var(--muted);
+  font-size: 12px;
 }
-.footer a {
+.footer a,
+.footer .return {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 44px;
 }
-.mapSection {
+.footer .return {
+  margin-right: auto;
+  font-size: 15px;
+  font-weight: 560;
+  color: var(--ink);
+  background: none;
+  padding: 0;
+  border: none;
+}
+.page a:hover,
+.footer .return:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.mapSection,
+.map,
+.geography,
+.map noscript,
+.mapCamera > svg,
+.map :where(noscript) > svg {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
 }
-/* Fade the geography alone. Controls stay crisp and the light is continuous
-   across the header, the list and the selected place. */
+.map {
+  margin: 0;
+}
+.mapSection {
+  touch-action: pan-x pinch-zoom;
+  user-select: none;
+}
 .geography,
 .map noscript {
-  position: absolute;
-  inset: 0;
   pointer-events: none;
   mix-blend-mode: multiply;
   mask-image:
-    linear-gradient(180deg, transparent 76px, black 160px),
-    linear-gradient(90deg, transparent 370px, black 590px),
-    linear-gradient(0deg, transparent 31%, black 54%);
+    linear-gradient(
+      180deg,
+      transparent calc(var(--head) * 0.45),
+      black calc(var(--head) + 45px)
+    ),
+    linear-gradient(
+      90deg,
+      transparent calc(var(--side) + var(--rail) - 25px),
+      black calc(var(--side) + var(--rail) + 170px)
+    ),
+    linear-gradient(
+      0deg,
+      transparent var(--lower, 30%),
+      black calc(var(--lower, 30%) + 19%)
+    );
   mask-composite: intersect;
 }
 .page[data-dark] :is(.geography, noscript) {
   mix-blend-mode: normal;
   opacity: 0.68;
 }
-.mapStage,
-.map {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
-.mapCamera > svg,
-.map noscript > svg {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-}
 .mapCamera {
   position: absolute;
   left: 0;
   top: 0;
-}
-.mapMarkers {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-}
-.pin[data-header-covered] {
-  visibility: hidden;
+  pointer-events: none;
 }
 .countryHighlight {
   fill: var(--ink);
@@ -304,31 +290,111 @@
   stroke-opacity: 0.5;
   stroke-width: 1;
   opacity: 0;
-  transition: opacity 450ms ease;
-  pointer-events: none;
 }
 .countryHighlight[data-active="true"] {
   opacity: 1;
 }
-.historyScroll {
-  --fade-top: 0px;
-  --fade-bottom: 0px;
+.pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 83%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--paper) 68%, transparent);
+}
+.pin[data-selected-pin] {
+  width: 12px;
+  height: 12px;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+.pin[data-selected-pin]::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  outline: 1px solid color-mix(in srgb, var(--paper) 75%, transparent);
+}
+
+.traveller {
+  position: absolute;
+  pointer-events: none;
+  aspect-ratio: 3 / 2;
+  --radius: 2.5px;
+  --aperture: 0.68;
+}
+.traveller > svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0.7px 0.75px #150f1526);
+}
+.traveller[data-flipped] svg {
+  transform: scaleX(-1);
+}
+.traveller [data-reach] {
+  transform-origin: 113px -20px;
+}
+.traveller [data-nod] {
+  transform-origin: 56px 64px;
+}
+.traveller[data-play="hunt"] [data-head] ellipse,
+.traveller[data-play="arrival"] [data-head] ellipse {
+  transform: translate(var(--look-x, -2.5px), var(--look-y, 2.6px));
+}
+.page[data-dark] .traveller {
+  --radius: 4.75px;
+  --aperture: 1;
+}
+.page[data-dark] .traveller svg {
+  filter: drop-shadow(0.4px -0.6px 0.65px #cee5ffce)
+    drop-shadow(-0.2px 0.9px 0.7px #acceef88);
+}
+.seam {
+  stroke: #3b343b;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+.history {
+  grid-column: 1;
+  grid-row: 1;
   min-height: 0;
-  max-height: var(--list-window, 100%);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin-left: calc(-1 * var(--indent));
+}
+.historyScroll {
+  --year-space: 32px;
+  --fade-size: 7px;
+  --readable-start: calc(var(--year-space) + var(--fade-size));
+  --fade: 0px;
+  --end: 0px;
+  min-height: 0;
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  padding-right: 4px;
+  scroll-padding-top: var(--readable-start);
+  scroll-padding-bottom: var(--end);
+  overflow-anchor: none;
   mask-image: linear-gradient(
     to bottom,
-    transparent,
-    #000 var(--fade-top),
-    #000 calc(100% - var(--fade-bottom)),
+    transparent var(--fade),
+    black calc(var(--fade) + var(--fade-size)),
+    black calc(100% - var(--end)),
     transparent
   );
 }
-/* Trailing space lets each visit reach the reading position before scrolling ends. */
+.historyScroll[data-before="true"] {
+  --fade: var(--year-space);
+}
+.historyScroll[data-after="true"] {
+  --end: 24px;
+}
 .historyScroll::after {
   content: "";
   display: block;
@@ -338,181 +404,168 @@
   width: 0;
   height: 0;
 }
-.historyScroll[data-before="true"] {
-  --fade-top: 12px;
-}
-.historyScroll[data-after="true"] {
-  --fade-bottom: 32px;
-}
-
-.page .historyScroll:focus-visible {
-  outline-offset: -2px;
-}
-
 .year {
+  position: relative;
+}
+.year + .year {
   margin-top: 24px;
 }
-.year:first-child {
-  margin-top: 8px;
+.year + .year::before {
+  content: "";
+  position: absolute;
+  left: var(--indent);
+  right: 0;
+  top: -12px;
+  height: 1px;
+  background: var(--rule);
 }
-.year h2 {
-  font-size: 16px;
-  font-weight: 500;
+.year h2,
+.floatingYear {
+  padding: 0 0 8px var(--indent);
+  font-size: 17px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 620;
   color: var(--muted);
-  padding-bottom: 6px;
+}
+.floatingYear {
+  position: absolute;
+  pointer-events: none;
+}
+/* The first visit needs room for its outline even at the top scroll stop. */
+.year:first-child h2 {
+  min-height: calc(var(--readable-start) + 2px);
 }
 .year ol {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.year li {
-  border-bottom: 1px solid var(--rule);
-}
-.year button {
+.visit {
   position: relative;
   display: flex;
   align-items: center;
-  width: 100%;
   gap: 10px;
-  padding: 14px 8px 14px 16px;
-  min-height: 76px;
+  min-height: var(--row);
+  width: 100%;
+  padding: 6px 2px 6px var(--indent);
   border: 0;
   background: transparent;
   text-align: left;
-  scroll-margin-block: 24px;
-}
-.year button:hover {
-  background: color-mix(in srgb, var(--ink) 4%, transparent);
-}
-.page .year button:focus-visible {
-  outline-offset: -2px;
-}
-.year button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
-}
-.year button[aria-pressed="true"]::before {
-  content: "";
-  position: absolute;
-  left: 3px;
-  width: 7px;
-  height: 7px;
-  border: 1px solid var(--ink);
-  border-radius: 50%;
-  background: var(--accent);
 }
 .visitPlace {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
-
 .visitPlace > span:first-child {
-  font-size: 20px;
-  letter-spacing: -0.5px;
+  font-size: 21px;
   font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
 }
-.year button[aria-pressed="true"] .visitPlace > span:first-child {
-  font-weight: 600;
-}
-.visitPlace > span:last-child {
-  font-size: 13px;
+.visitPlace > span:last-child,
+.year time {
+  font-size: 14px;
   color: var(--muted);
 }
 .year time {
   margin-left: auto;
-  color: var(--muted);
-  font-size: 14px;
   flex-shrink: 0;
 }
-.pin {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  z-index: 1;
-}
-.pinDot {
-  display: block;
-  width: 9px;
-  height: 9px;
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-  background: var(--paper);
-  outline: 1px solid var(--paper);
-}
-.pin[data-current="true"] .pinDot {
-  background: var(--accent);
-}
-.pin[data-active="true"],
-.pin:focus-visible {
-  z-index: 2;
-}
-.pin[data-active="true"] .pinDot {
-  width: 13px;
-  height: 13px;
-  background: var(--accent);
-}
-.pin[data-active="true"]::after {
+.year button[aria-pressed="true"]::before {
   content: "";
   position: absolute;
-  inset: 7px;
-  border: 1px solid var(--ink);
+  left: 1px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  pointer-events: none;
+  background: var(--accent);
+}
+.year button[aria-pressed="true"] .visitPlace > span:first-child {
+  font-weight: 710;
+}
+@media (hover: hover) {
+  .year button[aria-pressed="false"]:hover .visitPlace > span:first-child {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1px;
+  }
+}
+/* Keep the return focus ring outside the scroller's edge fades. */
+.history:has(> .historyScroll:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.page .historyScroll:focus-visible {
+  outline: none;
+}
+.page .year button:focus-visible {
+  outline-offset: -2px;
 }
 
-@media (min-width: 801px) and (max-width: 1100px) {
-  .header,
-  .main,
-  .footer {
-    margin-inline: 28px;
+@media (max-width: 1050px) {
+  .page {
+    --side: 32px;
+    --rail: 240px;
+    --gap: 36px;
   }
-  .explorer {
-    grid-template-columns: 310px minmax(0, 1fr);
-    gap: 32px;
-  }
-  .history {
-    padding-inline: 16px;
-  }
-  .geography,
-  .map noscript {
-    mask-image:
-      linear-gradient(180deg, transparent 76px, black 150px),
-      linear-gradient(90deg, transparent 340px, black 470px),
-      linear-gradient(0deg, transparent 31%, black 54%);
+  .visitPlace > span:first-child {
+    font-size: 19px;
   }
 }
 @media (max-width: 800px) {
-  .main {
-    padding-top: 16px;
-  }
-
-  .header,
-  .main,
-  .footer {
-    margin-inline: 24px;
-  }
-  .header {
-    min-height: 60px;
+  .page {
+    --side: clamp(22px, 6.35vw, 40px);
+    --title: clamp(42px, 12.7vw, 72px);
+    --head: 60px;
+    --indent: 14px;
+    --row: 64px;
   }
   .brand {
-    font-size: 26px;
+    font-size: 21px;
+    gap: 7px;
   }
-  .back {
-    font-size: 12px;
+  .brand svg {
+    width: 17px;
   }
-
+  .year h2,
+  .floatingYear {
+    font-size: 15px;
+  }
+  .visitPlace > span:last-child,
+  .year time {
+    font-size: 13px;
+  }
+  .status {
+    font-size: 15px;
+  }
+  .detail h1 {
+    margin-top: 7px;
+  }
+  .placeTitle > .country {
+    font-size: 14px;
+    margin-top: 6px;
+  }
+  .footer {
+    min-height: 44px;
+    padding: 0;
+  }
+  .footer .return {
+    font-size: 14px;
+  }
+}
+@media (max-width: 800px) and (min-height: 501px),
+  (max-width: 540px) and (orientation: portrait) {
+  .main {
+    padding-top: 0;
+  }
   .explorer {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 20px;
+    grid-template-rows: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 19px;
     padding-bottom: 0;
   }
   .mapColumn {
@@ -523,243 +576,147 @@
   .history {
     grid-column: 1;
     grid-row: 2;
-    padding-inline: 18px;
-  }
-
-  .detail h1 {
-    font-size: clamp(44px, 10vw, 76px);
-    margin-top: 6px;
-  }
-  .placeTitle > span {
-    font-size: 14px;
-    margin-top: 8px;
-  }
-  .year {
-    margin-top: 16px;
-  }
-  .year button {
-    min-height: 68px;
-  }
-  .visitPlace > span:first-child {
-    font-size: 18px;
-  }
-  .year time {
-    font-size: 13px;
+    padding-top: 10px;
+    border-top: 1px solid var(--rule);
   }
   .geography,
   .map noscript {
     mask-image:
-      linear-gradient(180deg, transparent 60px, black 110px),
-      linear-gradient(0deg, transparent 61%, black 77%);
+      linear-gradient(
+        180deg,
+        transparent calc(var(--head) * 0.7),
+        black calc(var(--head) + 40px)
+      ),
+      linear-gradient(
+        0deg,
+        transparent var(--lower, 60%),
+        black calc(var(--lower, 60%) + 13%)
+      );
   }
 }
-@media (max-width: 540px) {
-  .header,
-  .main,
-  .footer {
-    margin-inline: 20px;
+@media (max-height: 670px) {
+  .page {
+    --head: 50px;
+    --title: clamp(34px, 8.7vw, 59px);
+    --row: 56px;
   }
-  .header {
-    min-height: 56px;
-  }
-
-  .history {
-    padding-inline: 14px;
-  }
-  .detail h1 {
-    font-size: clamp(42px, 12vw, 64px);
-  }
-}
-@media (max-height: 650px) {
   .main {
-    padding-top: 12px;
-  }
-
-  .header {
-    min-height: 48px;
-  }
-
-  .footer {
-    display: none;
+    padding-top: 4px;
   }
   .explorer {
-    padding-bottom: 12px;
+    padding-bottom: 0;
+    gap: 14px;
   }
   .mapColumn {
     padding-bottom: 0;
   }
-  .detail h1 {
-    font-size: 50px;
-  }
-}
-@media (max-width: 540px) and (max-height: 650px) {
-  .explorer {
-    grid-template-rows: minmax(0, 0.9fr) minmax(0, 1fr);
-    gap: 16px;
+  .status {
+    font-size: 14px;
   }
   .detail h1 {
-    font-size: 40px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .countryHighlight {
-    transition: none;
-  }
-}
-
-/* The native popover sits above the map without intercepting story scrolling. */
-.visitStack {
-  width: 30px;
-  height: 30px;
-  fill: var(--paper);
-  color: var(--ink);
-  stroke: currentColor;
-  stroke-width: 1.5px;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.pin:is(:hover, :focus-visible, [aria-expanded="true"]) .visitStack {
-  color: var(--ink);
-  fill: var(--paper);
-}
-.pin[data-expanded-pin] {
-  width: max-content;
-  min-width: 160px;
-  max-width: calc(100vw - 32px);
-  height: auto;
-  min-height: 44px;
-  padding: 8px 12px;
-  overflow-wrap: anywhere;
-  border: 1px solid var(--rule);
-  border-radius: 4px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 14px;
-}
-.pin[data-expanded-pin]::after {
-  display: none;
-}
-.pin[data-expanded-pin]:hover {
-  background: var(--surface);
-}
-.pin:disabled {
-  visibility: hidden;
-  pointer-events: none;
-}
-.pin[data-selected-pin]:not(button) {
-  pointer-events: none;
-}
-.placePicker {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  width: min(320px, calc(100vw - 32px));
-  max-height: calc(100svh - 32px);
-  padding: 8px 12px 12px;
-  border: 1px solid var(--muted);
-  background: var(--paper);
-  color: var(--ink);
-  overflow: hidden;
-}
-.placePicker:popover-open {
-  display: flex;
-  flex-direction: column;
-}
-.pickerHeader {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 4px 8px 8px;
-  background: var(--paper);
-  font-size: 16px;
-  font-weight: 500;
-  border-bottom: 1px solid var(--rule);
-}
-.pickerHeader p {
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-.pickerHeader button {
-  flex-shrink: 0;
-  min-width: 44px;
-  min-height: 44px;
-  border: 0;
-  background: transparent;
-  font-size: 14px;
-  color: var(--muted);
-}
-.pickerOptions {
-  min-height: 0;
-  padding-top: 4px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-color: var(--muted) var(--paper);
-  scrollbar-width: thin;
-  scroll-padding-block: 4px;
-}
-.pickerCount {
-  display: none;
-}
-@media (max-width: 540px) and (max-height: 700px) {
-  .placePicker {
-    width: calc(100vw - 32px);
-  }
-}
-@media (max-width: 800px) {
-  .pickerHeader .pickerCount {
-    display: block;
     margin-top: 4px;
-    color: var(--muted);
-    font-size: 13px;
-    font-weight: 400;
+  }
+  .year h2,
+  .floatingYear {
+    font-size: 14px;
+  }
+  .visitPlace > span:first-child {
+    font-size: 17px;
+  }
+  .visit {
+    padding-block: 3px;
+  }
+  .footer {
+    display: none;
   }
 }
-.pickerOptions button {
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  gap: 2px;
-  width: 100%;
-  min-height: 52px;
-  padding: 10px 8px;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  overflow-wrap: anywhere;
-  font-size: 16px;
+@media (max-height: 500px) and (orientation: landscape) {
+  .page {
+    --side: 24px;
+    --rail: 28vw;
+    --gap: 24px;
+    --title: clamp(30px, 6.5vw, 53px);
+  }
+  .explorer {
+    gap: var(--gap);
+  }
+  .geography,
+  .map noscript {
+    mask-image:
+      linear-gradient(180deg, transparent 40px, black 83px),
+      linear-gradient(
+        90deg,
+        transparent calc(var(--side) + var(--rail)),
+        black 47vw
+      ),
+      linear-gradient(
+        0deg,
+        transparent var(--lower, 35%),
+        black calc(var(--lower, 35%) + 13%)
+      );
+  }
 }
-.pickerPlace {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
+/* Leave room for the pin and country when increased spacing wraps the title. */
+@media (max-height: 340px) and (orientation: landscape) {
+  .detail h1 {
+    --title: clamp(18px, min(9cqi, 13svh), 6.5vw);
+  }
 }
-.pickerCheck {
-  flex: 0 0 16px;
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5px;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+@media (max-width: 400px) and (orientation: landscape) {
+  .visit {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+  .year time {
+    margin-left: 0;
+  }
+  .year button[aria-pressed="true"]::before {
+    top: calc(50% - 3px);
+  }
 }
-.pickerOptions button > span:last-child {
-  color: var(--muted);
-  font-size: 14px;
+@media (prefers-reduced-motion: no-preference) {
+  .countryHighlight {
+    transition: opacity 450ms ease;
+  }
+  .traveller {
+    animation: settle 0.47s cubic-bezier(0.18, 0.72, 0.36, 1) both;
+  }
+  .detail h1 {
+    animation: reveal 0.2s ease-out;
+  }
 }
-.pickerOptions button[aria-pressed="true"] {
-  color: var(--ink);
-  font-weight: 600;
-  background: var(--surface);
+@keyframes settle {
+  0% {
+    translate: 0 3px;
+    opacity: 0;
+  }
+  65% {
+    translate: 0 -1px;
+    opacity: 1;
+  }
+  100% {
+    translate: 0 0;
+    opacity: 1;
+  }
 }
-.pickerOptions button:hover,
-.pickerHeader button:hover {
-  background: var(--surface);
+@keyframes reveal {
+  from {
+    opacity: 0.6;
+    translate: 0 3px;
+  }
 }
-.page .placePicker button:focus-visible {
-  outline-offset: -2px;
+@media (forced-colors: active) {
+  .traveller {
+    display: none;
+  }
+  .pin {
+    background: CanvasText;
+  }
+  .pin[data-selected-pin]::after {
+    border-color: CanvasText;
+  }
+  .year button[aria-pressed="true"]::before {
+    background: Highlight;
+  }
 }
