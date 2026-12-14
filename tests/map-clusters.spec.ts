@@ -244,6 +244,8 @@ test('short-phone picker keeps its heading visible while reaching the last visit
   const picker = page.getByRole('dialog', { name: 'Visits near Aewol' });
   const close = picker.getByRole('button', { name: 'Close', exact: true });
   await expect(picker.getByText('6 visits', { exact: true })).toBeVisible();
+  // The popover positions itself on the next frame, then focuses its first option.
+  await expect(picker.locator('[data-place-option]').first()).toBeFocused();
   const panel = await picker.boundingBox();
   const detail = await page.getByRole('status').boundingBox();
   expect(panel?.y).toBeGreaterThanOrEqual(

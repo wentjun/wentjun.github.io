@@ -1,14 +1,18 @@
 import { expect, test } from '@playwright/test';
+import { pressTab } from './keyboard';
 
-test('text spacing preserves the narrow-screen name, content and controls', async ({
+test('increased text spacing keeps the name, bio and controls usable on a narrow screen', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 320, height: 844 });
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await expect(page.locator('#assembly')).toBeEnabled();
+  const cat = page.getByRole('button', { name: 'Night lighting' });
+  await expect(cat).toBeEnabled();
+  await page.evaluate(() => document.fonts.ready);
   await page.addStyleTag({
     content: `
-      p, button, a, label, span, h1, h2 {
+      p, button, a, span, h1 {
         line-height: 1.5 !important;
         letter-spacing: .12em !important;
         word-spacing: .16em !important;
@@ -16,20 +20,45 @@ test('text spacing preserves the narrow-screen name, content and controls', asyn
       p { margin-bottom: 2em !important; }
     `,
   });
-  const name = await page.locator('header p').first().boundingBox();
-  if (!name) throw new Error('Name is missing');
-  expect(name.y).toBeGreaterThanOrEqual(0);
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth)
-  ).toBeLessThanOrEqual(320);
-  await page.getByRole('tab', { name: '04 Delivery' }).click();
-  await expect(page.getByRole('tabpanel')).toContainText('concept to launch');
-  await page.locator('#assembly').click();
-  await expect(page.locator('#assembly')).toHaveAccessibleName(
-    'Separate layers'
-  );
-  await page.locator('#reset').click();
+  const bounds = await page.evaluate(() => {
+    const [heading, first, last, nav] = Array.from(
+      document.querySelectorAll('h1, main p, nav'),
+      (el) => el.getBoundingClientRect()
+    );
+    return {
+      width: document.documentElement.scrollWidth,
+      top: heading.top,
+      gaps: [
+        first.top - heading.bottom,
+        last.top - first.bottom,
+        nav.top - last.bottom,
+      ],
+    };
+  });
+  expect(bounds.width).toBe(320);
+  expect(bounds.top).toBeGreaterThanOrEqual(0);
+  for (const gap of bounds.gaps) expect(gap).toBeGreaterThanOrEqual(0);
+  await pressTab(page);
   await expect(
-    page.getByRole('tab', { name: '03 Applied AI' })
-  ).toHaveAttribute('aria-selected', 'true');
+    page.getByRole('link', { name: 'Skip to links' })
+  ).toBeInViewport();
+  await pressTab(page);
+  await expect(cat).toBeFocused();
+  await expect(cat).toBeInViewport();
+  const pressed = await cat.getAttribute('aria-pressed');
+  await page.keyboard.press('Space');
+  await expect(cat).toHaveAttribute('aria-pressed', String(pressed !== 'true'));
+  for (const name of [
+    'Writing',
+    'GitHub',
+    'LinkedIn',
+    'Whereabouts',
+    'Write to me by email',
+  ]) {
+    await pressTab(page);
+    const link = page.getByRole('link', { name, exact: true });
+    await expect(link).toBeFocused();
+    await expect(link).toBeInViewport();
+    await expect(link).toHaveCSS('outline-style', 'solid');
+  }
 });

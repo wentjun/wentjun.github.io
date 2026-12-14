@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import travel from '../content/travel.json';
+import { pressTab } from './keyboard';
 
 const history = [...travel.visits].sort((a, b) =>
   b.month.localeCompare(a.month)
@@ -86,9 +87,12 @@ test('navigates from home and back, including browser history', async ({
     current.city
   );
   await page.getByRole('link', { name: 'Back to home' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Full-stack builder.'
-  );
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wen Tjun');
+  const cat = page.getByRole('button', { name: 'Night lighting' });
+  await expect(cat).toBeEnabled();
+  const night = (await cat.getAttribute('aria-pressed')) === 'true';
+  await cat.click();
+  await expect(cat).toHaveAttribute('aria-pressed', String(!night));
   await page.goBack();
   await expect(page).toHaveURL(/\/whereabouts$/);
   await expect
@@ -264,11 +268,12 @@ for (const width of [390, 1440]) {
     }
     const visiblePins = map(page).locator('button[tabindex="0"]');
     await visiblePins.first().focus();
-    await page.keyboard.press('Tab');
+    await pressTab(page);
+    await expect(visiblePins.first()).not.toBeFocused();
     expect(
       await page.evaluate(() => {
         const focused = document.activeElement;
-        if (!focused) return false;
+        if (!focused || focused === document.body) return false;
         const bounds = focused.getBoundingClientRect();
         return focused.contains(
           document.elementFromPoint(

@@ -13,7 +13,7 @@ test('loads analytics only in an enabled production export', async ({
   });
   await page.goto('/');
   await expect(
-    page.getByRole('button', { name: 'Assemble layers' })
+    page.getByRole('button', { name: 'Night lighting' })
   ).toBeEnabled();
   const script = page.locator('script#umami-analytics');
   if (process.env.ANALYTICS_EXPECT_ENABLED === 'true') {
@@ -38,36 +38,48 @@ test('loads analytics only in an enabled production export', async ({
 test('keeps the portfolio usable when analytics cannot load', async ({
   page,
 }) => {
-  await page.route('https://cloud.umami.is/**', (route) => route.abort());
+  let attempted = false;
+  await page.route('https://cloud.umami.is/**', (route) => {
+    attempted = true;
+    return route.abort();
+  });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  await page.clock.setFixedTime(new Date('2026-12-14T12:30:00+08:00'));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  const assemble = page.getByRole('button', { name: 'Assemble layers' });
-  await assemble.focus();
-  await page.keyboard.press('Enter');
-  await expect(
-    page.getByRole('button', { name: 'Separate layers' })
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Reset all' }).click();
-  await expect(assemble).toBeVisible();
-  await page.getByRole('tab', { name: /Systems/ }).click();
-  await expect(page.getByRole('tab', { name: /Systems/ })).toHaveAttribute(
-    'aria-selected',
-    'true'
-  );
-  await page.getByRole('slider', { name: 'Rotate sculpture' }).fill('15');
-  await expect(
-    page.getByRole('slider', { name: 'Rotate sculpture' })
-  ).toHaveValue('15');
-  for (const [name, href] of [
-    ['Say hello', 'mailto:wentjun289@hotmail.com'],
-    ['Writing', 'https://www.freecodecamp.org/news/author/wentjun/'],
-    ['GitHub', 'https://github.com/wentjun'],
-    ['LinkedIn', 'https://www.linkedin.com/in/wentjun/'],
-  ]) {
-    await expect(
-      page.getByRole('link', { name: new RegExp(name) })
-    ).toHaveAttribute('href', href);
+  if (process.env.ANALYTICS_EXPECT_ENABLED === 'true') {
+    await expect.poll(() => attempted).toBe(true);
   }
+  const cat = page.getByRole('button', { name: 'Night lighting' });
+  await expect(cat).toBeEnabled();
+  await cat.press('Enter');
+  await expect(page.locator('main')).toHaveAttribute('data-dark', '');
+  for (const [name, href, event, destination] of [
+    ['Write to me', 'mailto:wentjun289@hotmail.com', 'contact_click', 'email'],
+    [
+      'Writing',
+      'https://www.freecodecamp.org/news/author/wentjun/',
+      'profile_click',
+      'writing',
+    ],
+    ['GitHub', 'https://github.com/wentjun', 'profile_click', 'github'],
+    [
+      'LinkedIn',
+      'https://www.linkedin.com/in/wentjun/',
+      'profile_click',
+      'linkedin',
+    ],
+  ]) {
+    const link = page.getByRole('link', { name: new RegExp(name) });
+    await expect(link).toHaveAttribute('href', href);
+    await expect(link).toHaveAttribute('data-umami-event', event);
+    await expect(link).toHaveAttribute(
+      'data-umami-event-destination',
+      destination
+    );
+  }
+  await page.getByRole('link', { name: 'Whereabouts' }).click();
+  await expect(page.getByRole('link', { name: 'Back to home' })).toBeVisible();
   expect(errors).toEqual([]);
 });

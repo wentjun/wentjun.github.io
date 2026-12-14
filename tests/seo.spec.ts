@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 
 const canonicalUrl = 'https://wentjun.com/';
+const title = 'Wen Tjun: Full-stack builder';
 const description =
-  'Wen Tjun, a full-stack builder based in Singapore. I build real products with models, backed by the engineering to run them reliably.';
+  'I’m Wen Tjun, a full-stack builder in Singapore. I’ve worked on apps people use every day, from the pixels you touch to the AI behind them. I like figuring out how to make everyday tasks a little easier.';
 const profileUrls = [
   'https://www.freecodecamp.org/news/author/wentjun/',
   'https://github.com/wentjun',
@@ -43,9 +44,10 @@ test('exports identity JSON-LD matching the page and visible profile links', asy
   expect(jsonLd.mainEntity.sameAs).toHaveLength(profileUrls.length);
 
   const visibleProfileUrls = await page
-    .getByRole('navigation', { name: 'Profile links' })
-    .getByRole('link')
+    .getByRole('navigation', { name: 'Links and contact' })
+    .locator('a[href^="https://"]')
     .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+  expect(visibleProfileUrls).toHaveLength(3);
   expect(jsonLd.mainEntity.sameAs).toEqual(
     expect.arrayContaining(visibleProfileUrls)
   );
@@ -56,10 +58,27 @@ test('exports complete Open Graph and Twitter preview metadata', async ({
   request,
 }) => {
   await page.goto('/');
-  const imageUrl = 'https://wentjun.com/social-preview.png';
-  const imageAlt = 'Wen Tjun — full-stack builder portfolio';
+  const imagePath = '/social-preview.png?v=room';
+  const imageUrl = new URL(imagePath, canonicalUrl).href;
+  const imageAlt =
+    'Wen Tjun, full-stack builder and applied AI engineer in Singapore. A black cat peeks over his name.';
 
-  await expect(page).toHaveTitle('Wen Tjun: Full-stack builder');
+  await expect(page).toHaveTitle(title);
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+    'content',
+    canonicalUrl
+  );
+  for (const [property, value] of [
+    ['title', title],
+    ['description', description],
+  ]) {
+    await expect(
+      page.locator(`meta[property="og:${property}"]`)
+    ).toHaveAttribute('content', value);
+    await expect(
+      page.locator(`meta[name="twitter:${property}"]`)
+    ).toHaveAttribute('content', value);
+  }
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     'content',
     description
@@ -96,16 +115,49 @@ test('exports complete Open Graph and Twitter preview metadata', async ({
     imageAlt
   );
 
-  const imageResponse = await request.get('/social-preview.png');
+  const imageResponse = await request.get(imagePath);
   expect(imageResponse.ok()).toBe(true);
   expect(imageResponse.headers()['content-type']).toContain('image/png');
-  const dimensions = await page.evaluate(async () => {
+  const dimensions = await page.evaluate(async (path) => {
     const image = new Image();
-    image.src = '/social-preview.png';
+    image.src = path;
     await image.decode();
     return [image.naturalWidth, image.naturalHeight];
-  });
+  }, imagePath);
   expect(dimensions).toEqual([1200, 630]);
+});
+
+test('the manifest and installed icons use the daylight identity', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
+    'href',
+    '/manifest.webmanifest'
+  );
+  const manifest = await request.get('/manifest.webmanifest');
+  expect(manifest.ok()).toBe(true);
+  expect(await manifest.json()).toMatchObject({
+    name: 'Wen Tjun',
+    short_name: 'Wen Tjun',
+    start_url: '/',
+    display: 'standalone',
+    theme_color: '#cedbd8',
+    background_color: '#cedbd8',
+    icons: [{ src: '/icon.png?v=room', sizes: '512x512', type: 'image/png' }],
+  });
+  for (const [rel, path] of [
+    ['icon', 'favicon.ico'],
+    ['icon', 'favicon.svg'],
+    ['apple-touch-icon', 'apple-touch-icon.png'],
+  ]) {
+    await expect(
+      page.locator(`link[rel="${rel}"][href="/${path}?v=room"]`)
+    ).toHaveCount(1);
+    expect((await request.get(`/${path}?v=room`)).ok()).toBe(true);
+  }
+  expect((await request.get('/icon.png?v=room')).ok()).toBe(true);
 });
 
 test('exports crawl files for both public pages', async ({ request }) => {

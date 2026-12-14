@@ -1,6 +1,11 @@
 import { createServer, type Server } from 'node:http';
 import { connect, type Socket } from 'node:net';
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.setFixedTime(new Date('2026-12-14T12:30:00+08:00'));
+});
 
 let server: Server;
 let origin: string;
@@ -91,7 +96,9 @@ test('returning visitors leave the legacy worker and keep unrelated caches', asy
     await page.evaluate(() => fetch('/__legacy-proof').then((r) => r.text()))
   ).toBe('legacy worker active');
   await page.goto(origin);
-  await expect(page.locator('#assembly')).toBeEnabled();
+  await expect(
+    page.getByRole('button', { name: 'Night lighting' })
+  ).toBeEnabled();
   await expect
     .poll(() =>
       page.evaluate(
@@ -106,10 +113,17 @@ test('returning visitors leave the legacy worker and keep unrelated caches', asy
   expect(
     await page.evaluate(() => navigator.serviceWorker.controller)
   ).toBeNull();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Full-stack builder.'
-  );
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wen Tjun');
 });
+
+async function checkRoom(page: Page) {
+  const cat = page.getByRole('button', { name: 'Night lighting' });
+  await expect(cat).toBeEnabled();
+  await expect(cat).toHaveAttribute('aria-pressed', 'false');
+  await cat.click();
+  await expect(cat).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('main')).toHaveAttribute('data-dark', '');
+}
 
 test('storage permission failures do not cause uncaught errors or block interaction', async ({
   page,
@@ -136,13 +150,7 @@ test('storage permission failures do not cause uncaught errors or block interact
   await page.waitForFunction(
     () => Reflect.get(window, '__cleanupAttempts') >= 2
   );
-  await page.getByRole('tab', { name: '04 Delivery' }).click();
-  await page.locator('#assembly').click();
-  await expect(page.locator('#sculpture')).toHaveAttribute(
-    'data-spread',
-    '0.000'
-  );
-  await expect(page.getByRole('tabpanel')).toContainText('concept to launch');
+  await checkRoom(page);
   expect(errors).toEqual([]);
 });
 
@@ -156,9 +164,6 @@ test('the page remains usable without service worker or Cache APIs', async ({
     Reflect.deleteProperty(window, 'caches');
   });
   await page.goto('/');
-  await page.getByRole('tab', { name: '02 Systems' }).click();
-  await expect(page.getByRole('tabpanel')).toContainText(
-    'I connect application logic, data, and models'
-  );
+  await checkRoom(page);
   expect(errors).toEqual([]);
 });

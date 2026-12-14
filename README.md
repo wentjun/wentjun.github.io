@@ -17,7 +17,9 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-The development server is available at <http://localhost:3000>.
+Open <http://localhost:3000> for the homepage and <http://localhost:3000/whereabouts> for the travel map.
+In development, <http://localhost:3000/?debug=true> adds local controls for Singapore time,
+lighting, cat behavior and wind. The static export omits this panel.
 
 ## Quality checks
 
@@ -32,18 +34,32 @@ pnpm check     # Biome and TypeScript
 pnpm test:e2e  # Chromium, Firefox, and WebKit
 ```
 
-Tests automatically build and serve the production export. Set `PLAYWRIGHT_BASE_URL`
-to use an existing server. To run only the travel tests:
+Playwright builds and serves the export on port 4173. Set `PLAYWRIGHT_BASE_URL` to use an existing server instead.
+To use installed Chrome in place of bundled Chromium, run
+`PLAYWRIGHT_CHROMIUM_CHANNEL=chrome pnpm test:e2e --project=chromium`.
+The same environment variable works with `pnpm test:a11y`.
+
+For a focused run, append spec names to the test command.
 
 ```sh
-pnpm test:e2e tests/whereabouts.spec.ts tests/travel-data.spec.ts
+pnpm test:e2e tests/portfolio.spec.ts tests/home-interactions.spec.ts tests/cat.spec.ts tests/contact.spec.ts tests/singapore-light.spec.ts
+pnpm test:e2e tests/whereabouts.spec.ts tests/map-clusters.spec.ts tests/travel-*.spec.ts
 ```
 
-Run the accessibility scanner against a running local server:
+With `pnpm dev` running, check the development controls and run the homepage accessibility scan.
 
 ```sh
-PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 pnpm test:a11y
+TEST_ROOM_DEBUG=1 PLAYWRIGHT_BASE_URL=http://localhost:3000 pnpm test:e2e tests/room-debug.spec.ts
+pnpm test:a11y
 ```
+
+For a production scan, run `pnpm build`, start `node scripts/serve-test-export.cjs` and use
+`PLAYWRIGHT_BASE_URL=http://127.0.0.1:4173 pnpm test:a11y` in another terminal.
+The scanner runs axe in daylight and night lighting at four viewport sizes. It writes violations,
+incomplete checks and page errors to `test-results/a11y/axe-audit.json` by default.
+Review incomplete results manually. Axe cannot reliably measure text against the rendered wall.
+At 320 × 480, also check the heading at 19:03 and the bio at 06:20, 19:10 and 19:20 Singapore time.
+These twilight contrast cases remain open.
 
 ## Production build
 
@@ -57,30 +73,56 @@ The root `index.html` redirects the legacy GitHub Pages site to `wentjun.com`; N
 
 ## Analytics
 
-Umami Cloud tracks pageviews and clicks on Say hello, Writing, GitHub, and
-LinkedIn. Public tracker settings live in `netlify.toml` under
-`[context.production.environment]`. Tracking runs only on `wentjun.com` in
-production; local builds and deploy previews omit it.
+Netlify sets the public Umami values in `netlify.toml`. Only a production build with tracking
+enabled and both tracker settings present includes the script. It limits collection to
+`wentjun.com`, respects Do Not Track and excludes query strings and fragments.
 
-The tracker respects Do Not Track and excludes URL query strings and fragments.
-To disable it, set `UMAMI_ENABLED = "false"` in `netlify.toml`, then rebuild and
-deploy.
+The homepage marks Writing, GitHub and LinkedIn with `profile_click` and a lowercase
+destination. Write to me uses `contact_click` with destination `email`. The cat has no
+tracking event.
 
-See the [integration plan](docs/superpowers/plans/2026-09-11-umami-cloud.md) for
-event names, testing instructions, and rollout checks.
+To exercise the production branch locally, run just the analytics tests with the public
+values below. The tests intercept the tracker request and simulate both success and failure.
+Start with `PLAYWRIGHT_BASE_URL` unset so Playwright builds the matching export.
 
-## Editing the page
+```sh
+CONTEXT=production UMAMI_ENABLED=true \
+UMAMI_WEBSITE_ID=bdc89fe3-adf2-48b8-a600-a90af114a350 \
+UMAMI_SCRIPT_URL=https://cloud.umami.is/script.js \
+ANALYTICS_EXPECT_ENABLED=true pnpm test:e2e tests/analytics.spec.ts
+pnpm build
+```
 
-| Content | File |
+The final build restores the usual local export. To disable tracking in production, set
+`UMAMI_ENABLED` to `"false"` in `netlify.toml` and rebuild.
+
+## Editing the homepage
+
+| Content | Source |
 | --- | --- |
-| Introduction, name, contact and footer | `src/components/layers/layer-home.tsx` |
-| Principles and drawing descriptions | `src/components/layers/layer-data.ts` |
-| Interactive sculpture and controls | `src/components/layers/layer-explorer.tsx`, `src/components/layers/layer-geometry.ts` |
-| Layout and component styles | `src/components/layers/layers.module.css` |
-| Search and social metadata | `src/app/page.tsx`, `src/app/layout.tsx` |
-| Crawl policy and sitemap | `src/app/robots.ts`, `src/app/sitemap.ts` |
-| Share preview artwork | `public/social-preview.svg`, `public/social-preview.png` |
-| App manifest and icons | `src/app/manifest.ts`, `public/` |
+| Name, intro, experience, closing sentence and search copy | [Home](src/components/home/home.tsx) and [identity](src/components/home/identity.ts) |
+| Profiles and native email link | [Home footer](src/components/home/home.tsx) and [contact](src/components/home/contact.tsx) |
+| Layout, link states and forced colors | [Room styles](src/components/home/home.module.css) |
+| Singapore schedule, still selection and history | [Lighting](src/components/home/lighting.ts) and [room](src/components/home/room.ts) |
+| Wall, shadows and motion | [Projection](src/components/home/projection.ts), [canopy](src/components/home/canopy.ts) and [worker](src/components/home/breeze.worker.ts) |
+| Cat illustration and behavior | [Artwork](src/components/home/cat.tsx), [motion](src/components/home/cat-motion.ts) and [gestures](src/components/home/cat-contact.ts) |
+| Search, social preview and identity data | [Page](src/app/page.tsx), [layout](src/app/layout.tsx) and [preview artwork](public/social-preview.svg) |
+| App icons, crawl policy and sitemap | [Manifest](src/app/manifest.ts), [robots](src/app/robots.ts), [sitemap](src/app/sitemap.ts) and `public/` |
+
+### Room assets in `public/room/`
+
+| Asset | Purpose |
+| --- | --- |
+| `day.webp`, `night.webp` | Wall textures for the live room and still generator. |
+| `canopy.webp` | Foliage shadows layered over `day.webp` in [the social preview](public/social-preview.svg). |
+| `night-canopy.webp` | Static foliage shadows from early nighttime previews, kept for reference. The live room draws shadows with [canopy.ts](src/components/home/canopy.ts). |
+| `stills/` | Time-matched backgrounds shown while the worker loads or when it’s unavailable. |
+
+After changing the lighting schedule, projection or wall textures, run
+`node scripts/generate-room-stills.mjs` on Node 22.15 or newer and review the stills.
+Ordinary builds reuse the checked-in files.
+
+See [DESIGN.md](DESIGN.md) for the responsive layout, interaction details and map conventions.
 
 ## Whereabouts
 

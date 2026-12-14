@@ -65,6 +65,10 @@ next-env.d.ts
 # Mac files
 .DS_Store
 
+# Local design and agent tooling
+/.impeccable/
+/.codex/
+
 # Yarn
 yarn-error.log
 .pnp/

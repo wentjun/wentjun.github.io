@@ -1,24 +1,23 @@
 import type { Metadata, Viewport } from 'next';
-import LayerHome from '../components/layers/layer-home';
+import Home from '../components/home/home';
+import { description, title } from '../components/home/identity';
+import { daylight } from '../components/home/lighting';
 
 export const dynamic = 'force-static';
-
-const description =
-  'Wen Tjun, a full-stack builder based in Singapore. I build real products with models, backed by the engineering to run them reliably.';
 const canonicalUrl = 'https://wentjun.com/';
 const socialImage = {
-  url: 'https://wentjun.com/social-preview.png',
+  url: 'https://wentjun.com/social-preview.png?v=room',
   width: 1200,
   height: 630,
-  alt: 'Wen Tjun — full-stack builder portfolio',
+  alt: 'Wen Tjun, full-stack builder and applied AI engineer in Singapore. A black cat peeks over his name.',
 };
 
 export const metadata: Metadata = {
-  title: 'Wen Tjun: Full-stack builder',
+  title,
   description,
   alternates: { canonical: canonicalUrl },
   openGraph: {
-    title: 'Wen Tjun: Full-stack builder',
+    title,
     description,
     url: canonicalUrl,
     siteName: 'Wen Tjun',
@@ -27,15 +26,15 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Wen Tjun: Full-stack builder',
+    title,
     description,
     images: [socialImage],
   },
 };
 
-export const viewport: Viewport = { themeColor: '#e5eae9' };
+export const viewport: Viewport = { themeColor: daylight };
 
-export default function Home() {
+export default function Page() {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ProfilePage',
@@ -66,7 +65,7 @@ export default function Home() {
           __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
         }}
       />
-      <LayerHome />
+      <Home />
     </>
   );
 }
