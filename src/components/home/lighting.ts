@@ -128,13 +128,20 @@ export function stillAt(minute: number, dark: boolean) {
 // the wall is parsed, from the same stops as the hydrated renderer.
 const curve = stops.map(({ minute, light }) => [minute, light.sun]);
 export const initialLighting = `(() => {
-  const minute = (Date.now()/60000 + 480) % 1440;
+  const local = Date.now()/60000 + 480;
+  let minute = local % 1440;
   const stops = ${JSON.stringify(curve)};
   const i = stops.findIndex(([time]) => time > minute);
   const a = stops[i-1], b = stops[i];
   const t = (minute-a[0])/(b[0]-a[0]);
   const f = t*t*(3-2*t);
-  const sun = a[1]+(b[1]-a[1])*f;
+  let sun = a[1]+(b[1]-a[1])*f;
+  const saved = document.defaultView?.history.state?.roomLight;
+  if (typeof saved?.night === 'boolean' && saved.night !== (sun < .5)
+      && saved.period === Math.floor((local + (saved.night ? 0 : 720))/1440)) {
+    minute = saved.night ? 0 : 750;
+    sun = saved.night ? 0 : 1;
+  }
   const room = document.currentScript.parentElement;
   room.toggleAttribute('data-dark',sun<.5);
   const times = sun<.5 ? ${JSON.stringify(nightStills)} : ${JSON.stringify(dayStills)};

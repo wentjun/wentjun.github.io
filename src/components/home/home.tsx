@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Cat } from './cat';
 import { Contact } from './contact';
 import styles from './home.module.css';
 import { approach, experience, introduction } from './identity';
-import { initialLighting } from './lighting';
+import { InitialLighting, useThemeColor } from './initial-lighting';
+import { carryLight } from './light-preference';
 import { attachRoom } from './room';
 
 const profiles = [
@@ -14,24 +15,6 @@ const profiles = [
   ['GitHub', 'https://github.com/wentjun'],
   ['LinkedIn', 'https://www.linkedin.com/in/wentjun/'],
 ] as const;
-
-// Only the HTML parser runs the pre-paint script. Client navigations use
-// attachRoom's layout effect instead of creating an inert script element.
-const subscribe = () => () => {};
-
-function InitialLighting() {
-  const initial = useSyncExternalStore(
-    subscribe,
-    () => false,
-    () => true
-  );
-  return initial ? (
-    <script
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: fixed local clock script with no user input.
-      dangerouslySetInnerHTML={{ __html: initialLighting }}
-    />
-  ) : null;
-}
 
 export default function Home() {
   const room = useRef<HTMLElement>(null);
@@ -42,10 +25,10 @@ export default function Home() {
   const keyboardActivation = useRef(false);
 
   useLayoutEffect(() => {
-    document.getElementById('initial-night-theme')?.remove();
     if (room.current && cat.current && canvas.current)
       return attachRoom(room.current, cat.current, canvas.current);
   }, []);
+  useThemeColor(room);
 
   useLayoutEffect(() => {
     if (history.state?.whereaboutsFocusOrigin !== performance.timeOrigin)
@@ -156,6 +139,7 @@ export default function Home() {
               if (event.detail === 0) keyboardActivation.current = true;
             }}
             onNavigate={() => {
+              carryLight();
               const whereaboutsFocusOrigin = keyboardActivation.current
                 ? performance.timeOrigin
                 : null;

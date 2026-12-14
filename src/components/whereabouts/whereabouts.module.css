@@ -1,11 +1,13 @@
 .page {
-  --ink: var(--color-page);
-  --muted: var(--color-rule-header);
-  --accent: var(--color-accent);
-  --paper: var(--color-text);
+  --dusk: 0%;
+  --crop-y: 15%;
+  --ink: color-mix(in srgb, #100f0e, black var(--dusk));
+  --paper: color-mix(in srgb, #cedbd8, #abbfca var(--dusk));
+  --accent: #88220f;
+  --muted: color-mix(in srgb, var(--ink) 83%, var(--paper));
   --rule: color-mix(in srgb, var(--ink) 16%, transparent);
   --surface: color-mix(in srgb, var(--ink) 7%, var(--paper));
-  color-scheme: dark;
+  color-scheme: light;
   font-family: var(--font-sans), Arial, sans-serif;
   position: relative;
   isolation: isolate;
@@ -16,6 +18,64 @@
   color: var(--ink);
   background: var(--paper);
   -webkit-font-smoothing: antialiased;
+}
+.page[data-dark] {
+  --ink: color-mix(in srgb, #f1f2f0, white var(--dusk));
+  --paper: color-mix(in srgb, #121e2e, #344761 var(--dusk));
+  --accent: #ffbc8b;
+  color-scheme: dark;
+}
+.page ::selection {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+/* Let the wall show through the water without competing with the geography. */
+@media (scripting: enabled) {
+  .page {
+    --still: none;
+  }
+}
+.page::before,
+.light {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.53;
+}
+.page::before {
+  content: "";
+  background:
+    var(--still, url("/room/stills/750.webp")) 50% var(--crop-y) / cover
+    no-repeat;
+}
+.light {
+  object-fit: cover;
+  object-position: 50% var(--crop-y);
+  visibility: hidden;
+}
+.page[data-rendered]::before {
+  visibility: hidden;
+}
+.page[data-rendered] .light {
+  visibility: visible;
+}
+@media (max-width: 700px) {
+  .page::before {
+    background-position: 72% 0%;
+  }
+  .light {
+    object-position: 72% 0%;
+  }
+}
+@media (forced-colors: active) {
+  .page::before,
+  .light {
+    display: none;
+  }
 }
 .page :is(h1, h2, h3, p) {
   margin: 0;
@@ -74,7 +134,7 @@
 }
 .brand {
   font-size: 30px;
-  font-weight: 600;
+  font-weight: 760;
   letter-spacing: -0.04em;
   min-height: 44px;
   display: flex;
@@ -105,7 +165,8 @@
 .status {
   font-size: 15px;
   line-height: 1.4;
-  color: var(--muted);
+  color: var(--ink);
+  font-weight: 500;
 }
 
 .explorer {
@@ -144,7 +205,7 @@
 }
 .detail h1 {
   font-size: clamp(58px, 8vw, 130px);
-  font-weight: 450;
+  font-weight: 710;
   line-height: 0.98;
   letter-spacing: -0.04em;
   margin-top: 12px;
@@ -184,18 +245,24 @@
 .mapSection {
   position: absolute;
   inset: 0;
-  z-index: 0;
 }
-.mapSection::after {
-  content: "";
+/* Fade the geography alone. Controls stay crisp and the light is continuous
+   across the header, the list and the selected place. */
+.geography,
+.map noscript {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  /* Keep the geography crisp; only protect the header, reading column and title. */
-  background:
-    linear-gradient(180deg, var(--paper) 76px, transparent 160px),
-    linear-gradient(90deg, var(--paper) 370px, transparent 590px),
-    linear-gradient(0deg, var(--paper) 31%, transparent 54%);
+  mix-blend-mode: multiply;
+  mask-image:
+    linear-gradient(180deg, transparent 76px, black 160px),
+    linear-gradient(90deg, transparent 370px, black 590px),
+    linear-gradient(0deg, transparent 31%, black 54%);
+  mask-composite: intersect;
+}
+.page[data-dark] :is(.geography, noscript) {
+  mix-blend-mode: normal;
+  opacity: 0.68;
 }
 .mapStage,
 .map {
@@ -229,9 +296,6 @@
 }
 .pin[data-header-covered] {
   visibility: hidden;
-}
-.mapCamera image {
-  opacity: 1;
 }
 .countryHighlight {
   fill: var(--ink);
@@ -319,13 +383,13 @@
   scroll-margin-block: 24px;
 }
 .year button:hover {
-  background: color-mix(in srgb, var(--ink) 4%, var(--paper));
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
 }
 .page .year button:focus-visible {
   outline-offset: -2px;
 }
 .year button[aria-pressed="true"] {
-  background: var(--surface);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
 }
 .year button[aria-pressed="true"]::before {
   content: "";
@@ -417,11 +481,12 @@
   .history {
     padding-inline: 16px;
   }
-  .mapSection::after {
-    background:
-      linear-gradient(180deg, var(--paper) 76px, transparent 150px),
-      linear-gradient(90deg, var(--paper) 340px, transparent 470px),
-      linear-gradient(0deg, var(--paper) 31%, transparent 54%);
+  .geography,
+  .map noscript {
+    mask-image:
+      linear-gradient(180deg, transparent 76px, black 150px),
+      linear-gradient(90deg, transparent 340px, black 470px),
+      linear-gradient(0deg, transparent 31%, black 54%);
   }
 }
 @media (max-width: 800px) {
@@ -481,10 +546,11 @@
   .year time {
     font-size: 13px;
   }
-  .mapSection::after {
-    background:
-      linear-gradient(180deg, var(--paper) 60px, transparent 110px),
-      linear-gradient(0deg, var(--paper) 61%, transparent 77%);
+  .geography,
+  .map noscript {
+    mask-image:
+      linear-gradient(180deg, transparent 60px, black 110px),
+      linear-gradient(0deg, transparent 61%, black 77%);
   }
 }
 @media (max-width: 540px) {

@@ -224,7 +224,7 @@ test('a clock tick expires a lighting override after the device sleeps', async (
   await expect(cat).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('Back restores the chosen light for that visit, with no extra history entry', async ({
+test('the chosen light follows the atlas and both return paths without extra history entries', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -240,6 +240,10 @@ test('Back restores the chosen light for that visit, with no extra history entry
     ).toBeVisible();
   };
   await away();
+  const atlas = page.locator('[data-atlas]');
+  await expect(atlas).toHaveAttribute('data-dark', '');
+  await page.reload();
+  await expect(atlas).toHaveAttribute('data-dark', '');
   await page.goBack();
   await expect(cat).toBeEnabled();
   expect(await cat.getAttribute('aria-pressed')).toBe('true');
@@ -247,7 +251,7 @@ test('Back restores the chosen light for that visit, with no extra history entry
   await away();
   await page.getByRole('link', { name: 'Back to home' }).click();
   await expect(cat).toBeEnabled();
-  expect(await cat.getAttribute('aria-pressed')).toBe('false');
+  expect(await cat.getAttribute('aria-pressed')).toBe('true');
 });
 
 test('the cat perches on the last letter without covering its arch', async ({

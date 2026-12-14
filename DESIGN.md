@@ -1,6 +1,6 @@
 ---
 name: "Wen Tjun — Singapore Light"
-description: "A sunlit room that follows Singapore time, a black cat and a dark travel atlas."
+description: "A room and travel atlas that follow Singapore light, with a black cat on the homepage."
 colors:
   daylight: "#cedbd8"
   day-ink: "#100f0e"
@@ -8,6 +8,8 @@ colors:
   nightfall: "#121e2e"
   night-ink: "#f1f2f0"
   night-contact: "#ffbc8b"
+  atlas-dawn: "#abbfca"
+  atlas-dusk: "#344761"
   cat: "#0a090a"
   amber: "#ffc23c"
   pale-mineral: "#e5eae9"
@@ -39,37 +41,37 @@ typography:
   map-place-desktop-max:
     fontFamily: "var(--font-sans), Arial, sans-serif"
     fontSize: "130px"
-    fontWeight: 450
+    fontWeight: 710
     lineHeight: 0.98
     letterSpacing: "-0.04em"
   map-place-tablet-min:
     fontFamily: "var(--font-sans), Arial, sans-serif"
     fontSize: "44px"
-    fontWeight: 450
+    fontWeight: 710
     lineHeight: 0.98
     letterSpacing: "-0.04em"
   map-place-tablet-max:
     fontFamily: "var(--font-sans), Arial, sans-serif"
     fontSize: "76px"
-    fontWeight: 450
+    fontWeight: 710
     lineHeight: 0.98
     letterSpacing: "-0.04em"
   map-place-phone-max:
     fontFamily: "var(--font-sans), Arial, sans-serif"
     fontSize: "64px"
-    fontWeight: 450
+    fontWeight: 710
     lineHeight: 0.98
     letterSpacing: "-0.04em"
   map-place-short:
     fontFamily: "var(--font-sans), Arial, sans-serif"
     fontSize: "50px"
-    fontWeight: 450
+    fontWeight: 710
     lineHeight: 0.98
     letterSpacing: "-0.04em"
   map-brand-compact:
     fontFamily: "var(--font-sans), Arial, sans-serif"
     fontSize: "26px"
-    fontWeight: 600
+    fontWeight: 760
   map-visit:
     fontFamily: "var(--font-sans), Arial, sans-serif"
     fontSize: "20px"
@@ -90,6 +92,7 @@ typography:
   map-status:
     fontFamily: "var(--font-sans), Arial, sans-serif"
     fontSize: "15px"
+    fontWeight: 500
     lineHeight: 1.4
   map-year:
     fontFamily: "var(--font-sans), Arial, sans-serif"
@@ -125,12 +128,16 @@ components:
     backgroundColor: "{colors.nightfall}"
     textColor: "{colors.night-ink}"
   map-atlas:
-    backgroundColor: "{colors.deep-slate}"
-    textColor: "{colors.pale-mineral}"
+    backgroundColor: "{colors.daylight}"
+    textColor: "{colors.day-ink}"
+    height: "100svh"
+  map-atlas-night:
+    backgroundColor: "{colors.nightfall}"
+    textColor: "{colors.night-ink}"
     height: "100svh"
   map-visit-picker:
-    backgroundColor: "{colors.deep-slate}"
-    textColor: "{colors.pale-mineral}"
+    backgroundColor: "{colors.daylight}"
+    textColor: "{colors.day-ink}"
     padding: "8px 12px 12px"
     width: "min(320px, calc(100vw - 32px))"
 ---
@@ -169,21 +176,23 @@ Links rest as plain text. Hover and keyboard focus bring in an underline and swa
 
 - A click, tap or keyboard activation on the cat switches lighting. Its accessible name stays “Night lighting” and its pressed state indicates night. A gentle stroke can prompt a blink. The next tap still works.
 - Reduced motion keeps the switch available and leaves the room still. The fallback image can follow the switch if the worker is unavailable. With JavaScript disabled the introduction, skip link and five destinations remain available.
-- Skip to links focuses the navigation in place. Browser Back restores the selected light for that visit. After a keyboard trip to Whereabouts, focus returns to Whereabouts and the next keyboard stop is Write to me. A pointer visit does not request that focus. The map’s own home link starts a fresh visit.
+- Skip to links focuses the navigation in place. Browser Back restores the selected light for that visit. After a keyboard trip to Whereabouts, focus returns to Whereabouts and the next keyboard stop is Write to me. A pointer visit does not request that focus. Both home links on the map carry the lighting choice into a new entry without requesting focus on Whereabouts.
 
 See the [room styles](src/components/home/home.module.css), [lighting schedule](src/components/home/lighting.ts), [room behavior](src/components/home/room.ts) and [homepage tests](tests/home-interactions.spec.ts).
 
 ## Whereabouts
 
-On `/whereabouts`, a dark slate map, a large selected place and chronological history share one continuous canvas.
+On `/whereabouts`, the map, selected place and chronological history share the light of the homepage.
 
-### Shared colors
+### Shared light and colors
 
-The map uses four global colors. `--ink` → `--color-page` (pale mineral), `--paper` → `--color-text` (deep slate), `--muted` → `--color-rule-header` (mist rule), and `--accent` → `--color-accent` (burnt rust). `--rule` mixes 16% ink with transparent; `--surface` mixes 7% ink with paper. The surface declares a dark color scheme. The skip link uses mineral behind slate text. Map focus outlines and the selected pin ring use mineral.
+[Atlas lighting](src/components/whereabouts/atlas-light.ts) follows the same Singapore clock, foliage and window projection as the room. At 53% opacity the wall shows through the water and leaves the coastlines legible. The time-matched still covers the first paint and the worker fallback. Reduced motion keeps the leaves still. Forced colors hide the wall.
 
-The transparent-water SVG reveals the slate canvas. Its muted sage land uses the existing `sage-rule` color and `marker-outline` coastlines; the generator and bundled artwork agree. Selected countries use mineral fill at 28% opacity and mineral stroke at 50%. Current and selected location dots use rust with mineral borders; selection adds a mineral ring and enlarges the dot from 9px to 13px. History selection uses the subtle 7% mineral/slate surface, heavier city text, and a rust dot edged in mineral. Unselected history hover uses a quieter 4% mineral/slate fill so it does not mimic selection. Rust never supplies the sole contrast cue.
+The cat’s choice follows links between the two pages. Browser Back, Forward and reload restore the choice recorded on that entry. It expires when the natural light catches up or the local period ends. A direct visit follows Singapore time.
 
-**The Continuous Atlas Rule.** Keep header, history, title, and water on one slate field. Readability comes from broad map-wide slate fades, with a transparent history panel and no local title rectangle or frosted sidebar. Desktop fades protect the header and left reading column, and blend the bottom slate field from 31% to transparent at 54%; at ≤800px the bottom fade runs from 61% to 77%. The picker remains an opaque slate native popover.
+Daylight uses warm black ink and brick red on pale blue-green. Night uses cool white and peach on deep blue. The background approaches `atlas-dawn` or `atlas-dusk` near the ink change. The picker follows the same palette on an opaque surface. Muted text mixes 83% ink into the background. Selection adds a ring and enlarges the location dot from 9px to 13px. Selected rows use heavier city text, an edged dot and a 7% ink wash. Hover uses 4%.
+
+**The Continuous Atlas Rule.** Keep the wall continuous across the header, history, title and water. Fade the geography behind the reading areas, leaving markers sharp. The bottom fade runs from 31% to 54% on desktop and 61% to 77% at widths up to 800px. The sage map multiplies into the daylight wall and sits at 68% opacity at night.
 
 ### Typography and layout
 
@@ -191,11 +200,11 @@ Every Whereabouts text role inherits the existing bundled proportional sans via 
 
 | Role                    | Desktop                                                                   | Compact / short screens                                                                                               |
 | ----------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Selected place          | `clamp(58px, 8vw, 130px)`, weight 450, line height 0.98, tracking −0.04em | At ≤800px: `clamp(44px, 10vw, 76px)`; ≤540px: `clamp(42px, 12vw, 64px)`; height ≤650px: 50px, or 40px at ≤540px width |
-| Wordmark                | 30px, weight 600, tracking −0.04em                                        | 26px at ≤800px                                                                                                        |
+| Selected place          | `clamp(58px, 8vw, 130px)`, weight 710, line height 0.98, tracking −0.04em | At ≤800px: `clamp(44px, 10vw, 76px)`; ≤540px: `clamp(42px, 12vw, 64px)`; height ≤650px: 50px, or 40px at ≤540px width |
+| Wordmark                | 30px, weight 760, tracking −0.04em                                        | 26px at ≤800px                                                                                                        |
 | Visit city              | 20px, weight 500 (600 selected), tracking −0.5px                          | 18px at ≤800px                                                                                                        |
 | Country                 | 16px below the selected place; 13px in history                            | Selected-place country becomes 14px at ≤800px; history stays 13px                                                     |
-| Temporal status         | 15px, line height 1.4                                                     | Unchanged, including short phones                                                                                     |
+| Temporal status         | 15px, weight 500, line height 1.4                                         | Unchanged, including short phones                                                                                     |
 | Year / date             | 16px, weight 500 / 14px                                                   | Dates become 13px at ≤800px                                                                                           |
 | Map attribution         | 12px                                                                      | 12px                                                                                                                  |
 | Picker title and city   | 16px; title weight 500, line height 1.3; selected option weight 600       | Unchanged                                                                                                             |

@@ -1,8 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { preload } from 'react-dom';
+import { InitialLighting, useThemeColor } from '../home/initial-lighting';
+import { carryLight } from '../home/light-preference';
+import { attachAtlasLight } from './atlas-light';
 import { currentLocation, formatMonth, getVisitState, visits } from './places';
 import TravelMap from './travel-map';
 import useTravelStory from './use-travel-story';
@@ -32,6 +35,14 @@ export default function Whereabouts({
   // Include the map hint in the initial HTML, before viewport measurement.
   preload('/world-map.svg', { as: 'image' });
 
+  const atlas = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    if (atlas.current && canvas.current)
+      return attachAtlasLight(atlas.current, canvas.current);
+  }, []);
+  useThemeColor(atlas);
+
   const [currentMonth, setCurrentMonth] = useState(initialMonth);
   useEffect(() => {
     const refreshMonth = () =>
@@ -50,7 +61,20 @@ export default function Whereabouts({
   const stateLabel = stateLabels[getVisitState(selectedVisit, currentMonth)];
 
   return (
-    <div className={styles.page}>
+    <div
+      className={styles.page}
+      data-atlas=""
+      ref={atlas}
+      suppressHydrationWarning
+    >
+      <InitialLighting />
+      <canvas
+        ref={canvas}
+        className={styles.light}
+        width={768}
+        height={512}
+        inert
+      />
       <a className={styles.skip} href="#main">
         Skip to content
       </a>
@@ -64,10 +88,20 @@ export default function Whereabouts({
         detailRef={detailRef}
       />
       <header ref={headerRef} className={styles.header}>
-        <Link className={styles.brand} href="/" prefetch={false}>
+        <Link
+          className={styles.brand}
+          href="/"
+          prefetch={false}
+          onNavigate={carryLight}
+        >
           Wen Tjun<span>.</span>
         </Link>
-        <Link className={styles.back} href="/" prefetch={false}>
+        <Link
+          className={styles.back}
+          href="/"
+          prefetch={false}
+          onNavigate={carryLight}
+        >
           <svg
             width="16"
             height="16"

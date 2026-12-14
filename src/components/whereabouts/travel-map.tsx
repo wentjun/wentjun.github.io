@@ -117,7 +117,9 @@ export default function TravelMap({
   const compact = mapSize.width <= 800;
   const panelEnd = Math.min(420, mapSize.width * 0.37);
   const focalX = compact ? mapSize.width / 2 : (panelEnd + mapSize.width) / 2;
-  const focalY = mapSize.height * (compact ? 0.33 : 0.46);
+  // Leave space between the selected pin and the date on short phones.
+  const shortPhone = mapSize.width <= 540 && mapSize.height <= 540;
+  const focalY = mapSize.height * (shortPhone ? 0.28 : compact ? 0.33 : 0.46);
   const mapRef = useRef<HTMLFieldSetElement>(null);
   const measure = useCallback(() => {
     const element = mapRef.current;
@@ -336,25 +338,27 @@ export default function TravelMap({
           >
             {measured && (
               <>
-                <div className={styles.mapCamera} style={cameraStyle}>
-                  <svg
-                    viewBox="0 0 900 450"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <image href="/world-map.svg" width="900" height="450" />
-                    {Object.entries(countryPaths).map(([country, path]) => (
-                      <path
-                        key={country}
-                        d={path}
-                        className={styles.countryHighlight}
-                        data-country={country}
-                        data-active={country === selected.country}
-                        fillRule="evenodd"
-                        vectorEffect="non-scaling-stroke"
-                      />
-                    ))}
-                  </svg>
+                <div className={styles.geography}>
+                  <div className={styles.mapCamera} style={cameraStyle}>
+                    <svg
+                      viewBox="0 0 900 450"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <image href="/world-map.svg" width="900" height="450" />
+                      {Object.entries(countryPaths).map(([country, path]) => (
+                        <path
+                          key={country}
+                          d={path}
+                          className={styles.countryHighlight}
+                          data-country={country}
+                          data-active={country === selected.country}
+                          fillRule="evenodd"
+                          vectorEffect="non-scaling-stroke"
+                        />
+                      ))}
+                    </svg>
+                  </div>
                 </div>
                 <div
                   className={styles.mapMarkers}

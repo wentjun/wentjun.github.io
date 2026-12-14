@@ -448,7 +448,8 @@ test('night lighting is ready before hydration and returns without a client scri
   await expect(theme).toHaveCount(1);
   await page.getByRole('link', { name: 'Whereabouts' }).click();
   await expect(page.getByRole('link', { name: 'Back to home' })).toBeVisible();
-  await expect(theme).toHaveCount(0);
+  await expect(theme).toHaveCount(1);
+  await expect(theme).toHaveAttribute('content', '#121e2e');
   await page.goBack();
   await expect(cat).toBeEnabled();
   await expect(room).toHaveAttribute('data-dark', '');

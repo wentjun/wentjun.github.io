@@ -1,8 +1,10 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
+import { daylight } from '../../components/home/lighting';
 import Whereabouts from '../../components/whereabouts/whereabouts';
 import { getCountryHighlights } from './country-highlights';
 
 export const dynamic = 'force-static';
+export const viewport: Viewport = { themeColor: daylight };
 
 const title = 'Whereabouts - Wen Tjun';
 const description =

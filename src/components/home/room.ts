@@ -3,35 +3,20 @@ import { createCatContact } from './cat-contact';
 import { createCatLight } from './cat-light';
 import { createCatMotion } from './cat-motion';
 import {
+  activeLight,
+  period,
+  rememberLight,
+  savedLight,
+} from './light-preference';
+import {
   blend,
   contrast,
-  daylight,
   type Light,
   lightingAt,
-  nightfall,
   singaporeMinute,
   soft,
   stillAt,
 } from './lighting';
-
-// A day override belongs to one Singapore night (noon to noon). A night
-// override belongs to one local day. Do not resurrect yesterday's choice.
-function period(night: boolean) {
-  return Math.floor((Date.now() / 60000 + 480 + (night ? 0 : 720)) / 1440);
-}
-
-type LightOverride = { night: boolean; period: number };
-
-function savedLight(): LightOverride | null {
-  const saved = history.state?.roomLight;
-  return typeof saved?.night === 'boolean' && typeof saved.period === 'number'
-    ? saved
-    : null;
-}
-
-function rememberLight(roomLight: LightOverride | null) {
-  history.replaceState({ ...history.state, roomLight }, '');
-}
 
 export function attachRoom(
   room: HTMLElement,
@@ -39,9 +24,6 @@ export function attachRoom(
   canvas: HTMLCanvasElement
 ) {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const theme = document.querySelector<HTMLMetaElement>(
-    'meta[name="theme-color"]'
-  );
   const events = new AbortController();
   const { signal } = events;
   let override = savedLight();
@@ -88,8 +70,6 @@ export function attachRoom(
       );
       room.style.setProperty('--still-opacity', String(opacity));
     }
-    const color = dark ? nightfall : daylight;
-    if (theme && theme.content !== color) theme.content = color;
   }
 
   function paint(frame: Light) {
@@ -105,15 +85,7 @@ export function attachRoom(
         : singaporeMinute();
     natural = lightingAt(minute);
     const night = natural.sun < 0.5;
-    // A suspended tab can miss the entire interval when natural light matches.
-    if (
-      override &&
-      (override.night === night ||
-        (fixedMinute === null && override.period !== period(override.night)))
-    ) {
-      override = null;
-      if (history.state?.roomLight) rememberLight(null);
-    }
+    override = activeLight(override, night, fixedMinute !== null);
     const target = override ? lightingAt(override.night ? 0 : 750) : natural;
     const dark = target.sun < 0.5;
     const changed = cat.getAttribute('aria-pressed') !== String(dark);

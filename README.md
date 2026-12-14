@@ -43,7 +43,7 @@ For a focused run, append spec names to the test command.
 
 ```sh
 pnpm test:e2e tests/portfolio.spec.ts tests/home-interactions.spec.ts tests/cat.spec.ts tests/contact.spec.ts tests/singapore-light.spec.ts
-pnpm test:e2e tests/whereabouts.spec.ts tests/map-clusters.spec.ts tests/travel-*.spec.ts
+pnpm test:e2e tests/atlas-light.spec.ts tests/whereabouts.spec.ts tests/map-clusters.spec.ts tests/travel-*.spec.ts
 ```
 
 With `pnpm dev` running, check the development controls and run the homepage accessibility scan.
@@ -125,6 +125,10 @@ Ordinary builds reuse the checked-in files.
 See [DESIGN.md](DESIGN.md) for the responsive layout, interaction details and map conventions.
 
 ## Whereabouts
+
+Whereabouts shares the homepage’s Singapore light cycle. The cat’s lighting choice follows
+internal links in both directions and expires with the same Singapore period.
+The [atlas lighting](src/components/whereabouts/atlas-light.ts) uses the room’s existing stills and worker.
 
 See the [travel editing guide](content/README.md) to update your whereabouts.
 
