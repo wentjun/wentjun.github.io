@@ -8,7 +8,12 @@ import TravelMap from './travel-map';
 import useTravelStory from './use-travel-story';
 import styles from './whereabouts.module.css';
 
-const history = [...visits].sort((a, b) => b.month.localeCompare(a.month));
+const history = visits
+  .map((visit) => ({
+    ...visit,
+    shortMonth: formatMonth(visit.month).slice(0, 3),
+  }))
+  .sort((a, b) => b.month.localeCompare(a.month));
 const years = [...new Set(history.map((visit) => visit.month.slice(0, 4)))];
 
 const stateLabels = {
@@ -131,16 +136,16 @@ export default function Whereabouts({
                         <li key={visit.id} data-visit={visit.id}>
                           <button
                             type="button"
-                            aria-label={`${visit.city}, ${visit.country}, ${formatMonth(visit.month)}`}
+                            aria-label={`${visit.city}, ${visit.country}, ${visit.shortMonth} ${year}`}
                             aria-pressed={selectedId === visit.id}
                             onClick={() => selectPlace(visit.id)}
                           >
                             <span className={styles.visitPlace}>
-                              <span>{visit.city}</span>
+                              <span>{visit.city}</span>{' '}
                               <span>{visit.country}</span>
-                            </span>
+                            </span>{' '}
                             <time dateTime={visit.month}>
-                              {formatMonth(visit.month).slice(0, 3)}
+                              {visit.shortMonth}
                             </time>
                           </button>
                         </li>

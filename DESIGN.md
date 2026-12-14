@@ -143,11 +143,11 @@ Wen Tjun’s name and the small black cat share a line. The introduction sits be
 
 The scene follows Singapore time wherever the visitor is. The initial still and live canvas share the same framing. On screens up to 700px wide, both use the position `72% 0%`. On wider screens the crop follows the light. During a transition, text and browser theme follow the displayed frame.
 
-| Role | Day | Night |
-| --- | --- | --- |
-| Wall base and browser theme | Pale blue-green `#cedbd8` | Deep blue `#121e2e` |
-| Name, bio and resting links | Warm black `#100f0e` | Cool white `#f1f2f0` |
-| Write to me | Brick red `#88220f` | Peach `#ffbc8b` |
+| Role                        | Day                       | Night                |
+| --------------------------- | ------------------------- | -------------------- |
+| Wall base and browser theme | Pale blue-green `#cedbd8` | Deep blue `#121e2e`  |
+| Name, bio and resting links | Warm black `#100f0e`      | Cool white `#f1f2f0` |
+| Write to me                 | Brick red `#88220f`       | Peach `#ffbc8b`      |
 
 Near twilight the text moves toward black or white to preserve contrast. The cat stays near-black with amber eyes and a fine light edge at night. Check actual frames when changing the wall or text. The [verification notes](README.md#quality-checks) list the compact twilight samples that still need attention.
 
@@ -189,18 +189,18 @@ The transparent-water SVG reveals the slate canvas. Its muted sage land uses the
 
 Every Whereabouts text role inherits the existing bundled proportional sans via `var(--font-sans), Arial, sans-serif`. `src/app/layout.tsx` loads `src/app/fonts/sans.woff2` as a local variable font with weights 100–900. Titles, statuses, dates, years, controls, popover content, and mobile text are real DOM text using that font, not lettering baked into artwork. The homepage uses the same typeface.
 
-| Role | Desktop | Compact / short screens |
-| --- | --- | --- |
-| Selected place | `clamp(58px, 8vw, 130px)`, weight 450, line height 0.98, tracking −0.04em | At ≤800px: `clamp(44px, 10vw, 76px)`; ≤540px: `clamp(42px, 12vw, 64px)`; height ≤650px: 50px, or 40px at ≤540px width |
-| Wordmark | 30px, weight 600, tracking −0.04em | 26px at ≤800px |
-| Visit city | 20px, weight 500 (600 selected), tracking −0.5px | 18px at ≤800px |
-| Country | 16px below the selected place; 13px in history | Selected-place country becomes 14px at ≤800px; history stays 13px |
-| Temporal status | 15px, line height 1.4 | Unchanged, including short phones |
-| Year / date | 16px, weight 500 / 14px | Dates become 13px at ≤800px |
-| Map attribution | 12px | 12px |
-| Picker title and city | 16px; title weight 500, line height 1.3; selected option weight 600 | Unchanged |
-| Picker detail and Close | 14px | 14px |
-| Picker visit count | Hidden above 800px | 13px, weight 400, line height 1.3 at ≤800px, regardless of height |
+| Role                    | Desktop                                                                   | Compact / short screens                                                                                               |
+| ----------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Selected place          | `clamp(58px, 8vw, 130px)`, weight 450, line height 0.98, tracking −0.04em | At ≤800px: `clamp(44px, 10vw, 76px)`; ≤540px: `clamp(42px, 12vw, 64px)`; height ≤650px: 50px, or 40px at ≤540px width |
+| Wordmark                | 30px, weight 600, tracking −0.04em                                        | 26px at ≤800px                                                                                                        |
+| Visit city              | 20px, weight 500 (600 selected), tracking −0.5px                          | 18px at ≤800px                                                                                                        |
+| Country                 | 16px below the selected place; 13px in history                            | Selected-place country becomes 14px at ≤800px; history stays 13px                                                     |
+| Temporal status         | 15px, line height 1.4                                                     | Unchanged, including short phones                                                                                     |
+| Year / date             | 16px, weight 500 / 14px                                                   | Dates become 13px at ≤800px                                                                                           |
+| Map attribution         | 12px                                                                      | 12px                                                                                                                  |
+| Picker title and city   | 16px; title weight 500, line height 1.3; selected option weight 600       | Unchanged                                                                                                             |
+| Picker detail and Close | 14px                                                                      | 14px                                                                                                                  |
+| Picker visit count      | Hidden above 800px                                                        | 13px, weight 400, line height 1.3 at ≤800px, regardless of height                                                     |
 
 **The Proportional Atlas Rule.** Use the bundled sans everywhere on Whereabouts, including statuses, year/date, popover, and mobile. Keep captions in natural case with normal spacing; no monospace, uppercase transformations, or tracked captions. Preserve the selected-place title's existing 130px maximum with its implemented −0.04em tracking.
 

@@ -98,25 +98,25 @@ The final build restores the usual local export. To disable tracking in producti
 
 ## Editing the homepage
 
-| Content | Source |
-| --- | --- |
-| Name, intro, experience, closing sentence and search copy | [Home](src/components/home/home.tsx) and [identity](src/components/home/identity.ts) |
-| Profiles and native email link | [Home footer](src/components/home/home.tsx) and [contact](src/components/home/contact.tsx) |
-| Layout, link states and forced colors | [Room styles](src/components/home/home.module.css) |
-| Singapore schedule, still selection and history | [Lighting](src/components/home/lighting.ts) and [room](src/components/home/room.ts) |
-| Wall, shadows and motion | [Projection](src/components/home/projection.ts), [canopy](src/components/home/canopy.ts) and [worker](src/components/home/breeze.worker.ts) |
-| Cat illustration and behavior | [Artwork](src/components/home/cat.tsx), [motion](src/components/home/cat-motion.ts) and [gestures](src/components/home/cat-contact.ts) |
-| Search, social preview and identity data | [Page](src/app/page.tsx), [layout](src/app/layout.tsx) and [preview artwork](public/social-preview.svg) |
-| App icons, crawl policy and sitemap | [Manifest](src/app/manifest.ts), [robots](src/app/robots.ts), [sitemap](src/app/sitemap.ts) and `public/` |
+| Content                                                   | Source                                                                                                                                      |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name, intro, experience, closing sentence and search copy | [Home](src/components/home/home.tsx) and [identity](src/components/home/identity.ts)                                                        |
+| Profiles and native email link                            | [Home footer](src/components/home/home.tsx) and [contact](src/components/home/contact.tsx)                                                  |
+| Layout, link states and forced colors                     | [Room styles](src/components/home/home.module.css)                                                                                          |
+| Singapore schedule, still selection and history           | [Lighting](src/components/home/lighting.ts) and [room](src/components/home/room.ts)                                                         |
+| Wall, shadows and motion                                  | [Projection](src/components/home/projection.ts), [canopy](src/components/home/canopy.ts) and [worker](src/components/home/breeze.worker.ts) |
+| Cat illustration and behavior                             | [Artwork](src/components/home/cat.tsx), [motion](src/components/home/cat-motion.ts) and [gestures](src/components/home/cat-contact.ts)      |
+| Search, social preview and identity data                  | [Page](src/app/page.tsx), [layout](src/app/layout.tsx) and [preview artwork](public/social-preview.svg)                                     |
+| App icons, crawl policy and sitemap                       | [Manifest](src/app/manifest.ts), [robots](src/app/robots.ts), [sitemap](src/app/sitemap.ts) and `public/`                                   |
 
 ### Room assets in `public/room/`
 
-| Asset | Purpose |
-| --- | --- |
-| `day.webp`, `night.webp` | Wall textures for the live room and still generator. |
-| `canopy.webp` | Foliage shadows layered over `day.webp` in [the social preview](public/social-preview.svg). |
-| `night-canopy.webp` | Static foliage shadows from early nighttime previews, kept for reference. The live room draws shadows with [canopy.ts](src/components/home/canopy.ts). |
-| `stills/` | Time-matched backgrounds shown while the worker loads or when it’s unavailable. |
+| Asset                    | Purpose                                                                                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `day.webp`, `night.webp` | Wall textures for the live room and still generator.                                                                                                   |
+| `canopy.webp`            | Foliage shadows layered over `day.webp` in [the social preview](public/social-preview.svg).                                                            |
+| `night-canopy.webp`      | Static foliage shadows from early nighttime previews, kept for reference. The live room draws shadows with [canopy.ts](src/components/home/canopy.ts). |
+| `stills/`                | Time-matched backgrounds shown while the worker loads or when it’s unavailable.                                                                        |
 
 After changing the lighting schedule, projection or wall textures, run
 `node scripts/generate-room-stills.mjs` on Node 22.15 or newer and review the stills.
