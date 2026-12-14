@@ -9,17 +9,17 @@ test('both bio paragraphs appear above the footer with room for contact', async 
   await page.goto('/');
   const paragraphs = page.locator('main p');
   const experience =
-    'I’ve worked on apps people use every day, from the pixels you touch to the AI behind them.';
+    'helping scale one of South Korea’s most popular streaming services.';
   const approach =
-    'I like figuring out how to make everyday tasks a little easier.';
+    'These days, I’m exploring where AI belongs in everyday life.';
   await expect(paragraphs).toHaveText([
-    `I’m a full-stack builder in Singapore. ${experience}`,
+    `I’m a full-stack builder in Singapore, ${experience}`,
     approach,
   ]);
   await expect(paragraphs.last()).toBeVisible();
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     'content',
-    `I’m Wen Tjun, a full-stack builder in Singapore. ${experience} ${approach}`
+    `I’m Wen Tjun, a full-stack builder in Singapore, ${experience} ${approach}`
   );
   await page.evaluate(() => document.fonts.ready);
   for (const [width, height] of [

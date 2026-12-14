@@ -94,9 +94,7 @@ export default function Home() {
         <div className={styles.intro}>
           <p>
             {introduction}{' '}
-            <span className={styles.experience}>
-              {experience.apps} <span>{experience.pixels}</span> {experience.ai}
-            </span>
+            <span className={styles.experience}>{experience}</span>
           </p>
           <p>{approach}</p>
         </div>

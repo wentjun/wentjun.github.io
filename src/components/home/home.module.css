@@ -137,12 +137,6 @@
 .experience {
   display: block;
 }
-/* Let the comparison start at the comma when it fits comfortably. */
-@container (min-width: 19rem) {
-  .experience span {
-    display: inline-block;
-  }
-}
 .links {
   display: flex;
   flex-wrap: wrap;
@@ -467,11 +461,6 @@
       max(1.125rem, 5svh + max(0px, 1.6vw - 0.5rem))
     );
     line-height: 1.27;
-  }
-  @container (max-width: 29rem) {
-    .experience span {
-      display: inline;
-    }
   }
   .links {
     row-gap: 0;

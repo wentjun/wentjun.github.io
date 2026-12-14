@@ -1,10 +1,7 @@
-export const introduction = 'I’m a full-stack builder in Singapore.';
-export const experience = {
-  apps: 'I’ve worked on apps people use every day,',
-  pixels: 'from the pixels you touch',
-  ai: 'to the AI behind them.',
-};
+export const introduction = 'I’m a full-stack builder in Singapore,';
+export const experience =
+  'helping scale one of South Korea’s most popular streaming services.';
 export const approach =
-  'I like figuring out how to make everyday tasks a little easier.';
-export const description = `I’m Wen Tjun, a full-stack builder in Singapore. ${experience.apps} ${experience.pixels} ${experience.ai} ${approach}`;
+  'These days, I’m exploring where AI belongs in everyday life.';
+export const description = `I’m Wen Tjun, a full-stack builder in Singapore, ${experience} ${approach}`;
 export const title = 'Wen Tjun: Full-stack builder';

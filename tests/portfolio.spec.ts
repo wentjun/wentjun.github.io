@@ -16,7 +16,7 @@ test.describe('static homepage', () => {
     const bio = page.locator('main p');
     await expect(bio).toHaveCount(2);
     await expect(bio.first()).toContainText('full-stack builder in Singapore');
-    await expect(bio.last()).toContainText('everyday tasks a little easier');
+    await expect(bio.last()).toContainText('where AI belongs in everyday life');
     await expect(
       page.getByRole('button', { name: 'Night lighting' })
     ).toBeDisabled();
