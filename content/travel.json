@@ -8,6 +8,62 @@
     "longitude": 103.85
   },
   "visits": [
+      {
+      "id": "milan-2026-11",
+      "city": "Milan",
+      "country": "Italy",
+      "month": "2026-11",
+      "latitude": 45.46,
+      "longitude": 9.19
+    },
+    {
+      "id": "sirmione-2026-11",
+      "city": "Sirmione",
+      "country": "Italy",
+      "month": "2026-11",
+      "latitude": 45.49,
+      "longitude": 10.61
+    },
+    {
+      "id": "venice-2026-11",
+      "city": "Venice",
+      "country": "Italy",
+      "month": "2026-11",
+      "latitude": 45.44,
+      "longitude": 12.32
+    },
+    {
+      "id": "vicenza-2026-11",
+      "city": "Vicenza",
+      "country": "Italy",
+      "month": "2026-11",
+      "latitude": 45.55,
+      "longitude": 11.55
+    },
+    {
+      "id": "cortina-dampezzo-2026-11",
+      "city": "Cortina d'Ampezzo",
+      "country": "Italy",
+      "month": "2026-11",
+      "latitude": 46.54,
+      "longitude": 12.14
+    },
+    {
+      "id": "urtijei-2026-11",
+      "city": "Urtijëi",
+      "country": "Italy",
+      "month": "2026-11",
+      "latitude": 46.57,
+      "longitude": 11.67
+    },
+    {
+      "id": "lazise-2026-10",
+      "city": "Lazise",
+      "country": "Italy",
+      "month": "2026-10",
+      "latitude": 45.51,
+      "longitude": 10.73
+    },
     {
       "id": "guangzhou-2026-08",
       "city": "Guangzhou",
