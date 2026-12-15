@@ -58,10 +58,10 @@ test('exports complete Open Graph and Twitter preview metadata', async ({
   request,
 }) => {
   await page.goto('/');
-  const imagePath = '/social-preview.png?v=room';
+  const imagePath = '/social-preview.png?v=builder';
   const imageUrl = new URL(imagePath, canonicalUrl).href;
   const imageAlt =
-    'Wen Tjun, full-stack builder and applied AI engineer in Singapore. A black cat peeks over his name.';
+    'Wen Tjun: Full-stack builder. A black cat peeks over his name.';
 
   await expect(page).toHaveTitle(title);
   await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
@@ -125,6 +125,12 @@ test('exports complete Open Graph and Twitter preview metadata', async ({
     return [image.naturalWidth, image.naturalHeight];
   }, imagePath);
   expect(dimensions).toEqual([1200, 630]);
+});
+
+test('the share artwork matches the homepage title', async ({ page }) => {
+  await page.goto('/social-preview.svg');
+  const lines = await page.locator('svg text').allTextContents();
+  expect(lines.join(': ')).toBe(`${title}.`);
 });
 
 test('the manifest and installed icons use the daylight identity', async ({

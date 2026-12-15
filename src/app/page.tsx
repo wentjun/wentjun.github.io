@@ -6,10 +6,10 @@ import { daylight } from '../components/home/lighting';
 export const dynamic = 'force-static';
 const canonicalUrl = 'https://wentjun.com/';
 const socialImage = {
-  url: 'https://wentjun.com/social-preview.png?v=room',
+  url: 'https://wentjun.com/social-preview.png?v=builder',
   width: 1200,
   height: 630,
-  alt: 'Wen Tjun, full-stack builder and applied AI engineer in Singapore. A black cat peeks over his name.',
+  alt: `${title}. A black cat peeks over his name.`,
 };
 
 export const metadata: Metadata = {

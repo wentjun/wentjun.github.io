@@ -109,6 +109,10 @@ The final build restores the usual local export. To disable tracking in producti
 | Search, social preview and identity data                  | [Page](src/app/page.tsx), [layout](src/app/layout.tsx) and [preview artwork](public/social-preview.svg)                                     |
 | App icons, crawl policy and sitemap                       | [Manifest](src/app/manifest.ts), [robots](src/app/robots.ts), [sitemap](src/app/sitemap.ts) and `public/`                                   |
 
+After editing the share card or its wall textures, run `node scripts/generate-social-preview.mjs`
+on macOS with Helvetica Neue installed. Check `public/social-preview.png` and update the
+image URL version in `src/app/page.tsx` and `tests/seo.spec.ts` when the artwork changes.
+
 ### Room assets in `public/room/`
 
 | Asset                    | Purpose                                                                                                                                                |
