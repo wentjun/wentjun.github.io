@@ -513,12 +513,84 @@
       "longitude": 112.75
     },
     {
-      "id": "barcelona-2017-07",
-      "city": "Barcelona",
-      "country": "Spain",
+      "id": "vatican-city-2017-08",
+      "city": "Vatican City",
+      "country": "Vatican City",
+      "month": "2017-08",
+      "latitude": 41.9,
+      "longitude": 12.45
+    },
+    {
+      "id": "rome-2017-08",
+      "city": "Rome",
+      "country": "Italy",
+      "month": "2017-08",
+      "latitude": 41.9,
+      "longitude": 12.5
+    },
+    {
+      "id": "siena-2017-08",
+      "city": "Siena",
+      "country": "Italy",
+      "month": "2017-08",
+      "latitude": 43.32,
+      "longitude": 11.33
+    },
+    {
+      "id": "san-gimignano-2017-08",
+      "city": "San Gimignano",
+      "country": "Italy",
+      "month": "2017-08",
+      "latitude": 43.47,
+      "longitude": 11.04
+    },
+    {
+      "id": "florence-2017-08",
+      "city": "Florence",
+      "country": "Italy",
+      "month": "2017-08",
+      "latitude": 43.77,
+      "longitude": 11.26
+    },
+    {
+      "id": "riomaggiore-2017-07",
+      "city": "Riomaggiore",
+      "country": "Italy",
       "month": "2017-07",
-      "latitude": 41.39,
-      "longitude": 2.17
+      "latitude": 44.1,
+      "longitude": 9.74
+    },
+    {
+      "id": "manarola-2017-07",
+      "city": "Manarola",
+      "country": "Italy",
+      "month": "2017-07",
+      "latitude": 44.11,
+      "longitude": 9.73
+    },
+    {
+      "id": "corniglia-2017-07",
+      "city": "Corniglia",
+      "country": "Italy",
+      "month": "2017-07",
+      "latitude": 44.12,
+      "longitude": 9.71
+    },
+    {
+      "id": "vernazza-2017-07",
+      "city": "Vernazza",
+      "country": "Italy",
+      "month": "2017-07",
+      "latitude": 44.14,
+      "longitude": 9.68
+    },
+    {
+      "id": "monterosso-al-mare-2017-07",
+      "city": "Monterosso al Mare",
+      "country": "Italy",
+      "month": "2017-07",
+      "latitude": 44.15,
+      "longitude": 9.65
     },
     {
       "id": "tenerife-2017-07",
@@ -529,6 +601,14 @@
       "longitude": -16.63
     },
     {
+      "id": "barcelona-2017-07",
+      "city": "Barcelona",
+      "country": "Spain",
+      "month": "2017-07",
+      "latitude": 41.39,
+      "longitude": 2.17
+    },
+    {
       "id": "madrid-2017-07",
       "city": "Madrid",
       "country": "Spain",
@@ -537,10 +617,634 @@
       "longitude": -3.7
     },
     {
-      "id": "gothenburg-2016-12",
+      "id": "sintra-2017-07",
+      "city": "Sintra",
+      "country": "Portugal",
+      "month": "2017-07",
+      "latitude": 38.8,
+      "longitude": -9.38
+    },
+    {
+      "id": "lisbon-2017-07",
+      "city": "Lisbon",
+      "country": "Portugal",
+      "month": "2017-07",
+      "latitude": 38.72,
+      "longitude": -9.14
+    },
+    {
+      "id": "versailles-2017-07",
+      "city": "Versailles",
+      "country": "France",
+      "month": "2017-07",
+      "latitude": 48.8,
+      "longitude": 2.13
+    },
+    {
+      "id": "paris-2017-07",
+      "city": "Paris",
+      "country": "France",
+      "month": "2017-07",
+      "latitude": 48.86,
+      "longitude": 2.35
+    },
+    {
+      "id": "senja-2017-07",
+      "city": "Senja",
+      "country": "Norway",
+      "month": "2017-07",
+      "latitude": 69.33,
+      "longitude": 17.5
+    },
+    {
+      "id": "finnsnes-2017-07",
+      "city": "Finnsnes",
+      "country": "Norway",
+      "month": "2017-07",
+      "latitude": 69.23,
+      "longitude": 17.98
+    },
+    {
+      "id": "andenes-2017-07",
+      "city": "Andenes",
+      "country": "Norway",
+      "month": "2017-07",
+      "latitude": 69.31,
+      "longitude": 16.12
+    },
+    {
+      "id": "kiruna-2017-07",
+      "city": "Kiruna",
+      "country": "Sweden",
+      "month": "2017-07",
+      "latitude": 67.86,
+      "longitude": 20.23
+    },
+    {
+      "id": "skuleskogen-2017-07",
+      "city": "Skuleskogen",
+      "country": "Sweden",
+      "month": "2017-07",
+      "latitude": 63.11,
+      "longitude": 18.49
+    },
+    {
+      "id": "vienna-2017-07",
+      "city": "Vienna",
+      "country": "Austria",
+      "month": "2017-07",
+      "latitude": 48.21,
+      "longitude": 16.37
+    },
+    {
+      "id": "salzburg-2017-07",
+      "city": "Salzburg",
+      "country": "Austria",
+      "month": "2017-07",
+      "latitude": 47.8,
+      "longitude": 13.06
+    },
+    {
+      "id": "munich-2017-07",
+      "city": "Munich",
+      "country": "Germany",
+      "month": "2017-07",
+      "latitude": 48.14,
+      "longitude": 11.58
+    },
+    {
+      "id": "berlin-2017-07",
+      "city": "Berlin",
+      "country": "Germany",
+      "month": "2017-07",
+      "latitude": 52.52,
+      "longitude": 13.4
+    },
+    {
+      "id": "venice-2017-06",
+      "city": "Venice",
+      "country": "Italy",
+      "month": "2017-06",
+      "latitude": 45.44,
+      "longitude": 12.32
+    },
+    {
+      "id": "verona-2017-06",
+      "city": "Verona",
+      "country": "Italy",
+      "month": "2017-06",
+      "latitude": 45.44,
+      "longitude": 10.99
+    },
+    {
+      "id": "milan-2017-06",
+      "city": "Milan",
+      "country": "Italy",
+      "month": "2017-06",
+      "latitude": 45.46,
+      "longitude": 9.19
+    },
+    {
+      "id": "zernez-2017-06",
+      "city": "Zernez",
+      "country": "Switzerland",
+      "month": "2017-06",
+      "latitude": 46.7,
+      "longitude": 10.09
+    },
+    {
+      "id": "davos-2017-06",
+      "city": "Davos",
+      "country": "Switzerland",
+      "month": "2017-06",
+      "latitude": 46.8,
+      "longitude": 9.84
+    },
+    {
+      "id": "tamins-2017-06",
+      "city": "Tamins",
+      "country": "Switzerland",
+      "month": "2017-06",
+      "latitude": 46.83,
+      "longitude": 9.41
+    },
+    {
+      "id": "rheinwald-2017-06",
+      "city": "Rheinwald",
+      "country": "Switzerland",
+      "month": "2017-06",
+      "latitude": 46.55,
+      "longitude": 9.28
+    },
+    {
+      "id": "balzers-2017-06",
+      "city": "Balzers",
+      "country": "Liechtenstein",
+      "month": "2017-06",
+      "latitude": 47.07,
+      "longitude": 9.5
+    },
+    {
+      "id": "lysebotn-2017-06",
+      "city": "Lysebotn",
+      "country": "Norway",
+      "month": "2017-06",
+      "latitude": 59.06,
+      "longitude": 6.65
+    },
+    {
+      "id": "oslo-2017-06",
+      "city": "Oslo",
+      "country": "Norway",
+      "month": "2017-06",
+      "latitude": 59.91,
+      "longitude": 10.75
+    },
+    {
+      "id": "dunkeld-2017-05",
+      "city": "Dunkeld",
+      "country": "United Kingdom",
+      "month": "2017-05",
+      "latitude": 56.56,
+      "longitude": -3.59
+    },
+    {
+      "id": "edinburgh-2017-05",
+      "city": "Edinburgh",
+      "country": "United Kingdom",
+      "month": "2017-05",
+      "latitude": 55.95,
+      "longitude": -3.19
+    },
+    {
+      "id": "st-andrews-2017-05",
+      "city": "St Andrews",
+      "country": "United Kingdom",
+      "month": "2017-05",
+      "latitude": 56.34,
+      "longitude": -2.8
+    },
+    {
+      "id": "portree-2017-05",
+      "city": "Portree",
+      "country": "United Kingdom",
+      "month": "2017-05",
+      "latitude": 57.41,
+      "longitude": -6.19
+    },
+    {
+      "id": "plockton-2017-05",
+      "city": "Plockton",
+      "country": "United Kingdom",
+      "month": "2017-05",
+      "latitude": 57.34,
+      "longitude": -5.65
+    },
+    {
+      "id": "dornie-2017-05",
+      "city": "Dornie",
+      "country": "United Kingdom",
+      "month": "2017-05",
+      "latitude": 57.28,
+      "longitude": -5.52
+    },
+    {
+      "id": "fort-augustus-2017-05",
+      "city": "Fort Augustus",
+      "country": "United Kingdom",
+      "month": "2017-05",
+      "latitude": 57.14,
+      "longitude": -4.68
+    },
+    {
+      "id": "fort-william-2017-05",
+      "city": "Fort William",
+      "country": "United Kingdom",
+      "month": "2017-05",
+      "latitude": 56.82,
+      "longitude": -5.11
+    },
+    {
+      "id": "glenfinnan-2017-05",
+      "city": "Glenfinnan",
+      "country": "United Kingdom",
+      "month": "2017-05",
+      "latitude": 56.87,
+      "longitude": -5.44
+    },
+    {
+      "id": "arisaig-2017-05",
+      "city": "Arisaig",
+      "country": "United Kingdom",
+      "month": "2017-05",
+      "latitude": 56.91,
+      "longitude": -5.84
+    },
+    {
+      "id": "tromso-2017-04",
+      "city": "Tromsø",
+      "country": "Norway",
+      "month": "2017-04",
+      "latitude": 69.65,
+      "longitude": 18.96
+    },
+    {
+      "id": "sortland-2017-04",
+      "city": "Sortland",
+      "country": "Norway",
+      "month": "2017-04",
+      "latitude": 68.7,
+      "longitude": 15.41
+    },
+    {
+      "id": "unstad-2017-04",
+      "city": "Unstad",
+      "country": "Norway",
+      "month": "2017-04",
+      "latitude": 68.27,
+      "longitude": 13.58
+    },
+    {
+      "id": "ramberg-2017-04",
+      "city": "Ramberg",
+      "country": "Norway",
+      "month": "2017-04",
+      "latitude": 68.09,
+      "longitude": 13.23
+    },
+    {
+      "id": "nusfjord-2017-04",
+      "city": "Nusfjord",
+      "country": "Norway",
+      "month": "2017-04",
+      "latitude": 68.03,
+      "longitude": 13.35
+    },
+    {
+      "id": "hamnoy-2017-04",
+      "city": "Hamnøy",
+      "country": "Norway",
+      "month": "2017-04",
+      "latitude": 67.95,
+      "longitude": 13.13
+    },
+    {
+      "id": "reine-2017-04",
+      "city": "Reine",
+      "country": "Norway",
+      "month": "2017-04",
+      "latitude": 67.93,
+      "longitude": 13.09
+    },
+    {
+      "id": "a-lofoten-2017-04",
+      "city": "Å",
+      "country": "Norway",
+      "month": "2017-04",
+      "latitude": 67.88,
+      "longitude": 12.98
+    },
+    {
+      "id": "malmo-2017-04",
+      "city": "Malmö",
+      "country": "Sweden",
+      "month": "2017-04",
+      "latitude": 55.61,
+      "longitude": 13.0
+    },
+    {
+      "id": "lund-2017-04",
+      "city": "Lund",
+      "country": "Sweden",
+      "month": "2017-04",
+      "latitude": 55.7,
+      "longitude": 13.19
+    },
+    {
+      "id": "istanbul-2017-04",
+      "city": "Istanbul",
+      "country": "Türkiye",
+      "month": "2017-04",
+      "latitude": 41.01,
+      "longitude": 28.98
+    },
+    {
+      "id": "warsaw-2017-03",
+      "city": "Warsaw",
+      "country": "Poland",
+      "month": "2017-03",
+      "latitude": 52.23,
+      "longitude": 21.01
+    },
+    {
+      "id": "krakow-2017-03",
+      "city": "Kraków",
+      "country": "Poland",
+      "month": "2017-03",
+      "latitude": 50.06,
+      "longitude": 19.94
+    },
+    {
+      "id": "oswiecim-2017-03",
+      "city": "Oświęcim",
+      "country": "Poland",
+      "month": "2017-03",
+      "latitude": 50.03,
+      "longitude": 19.21
+    },
+    {
+      "id": "prague-2017-03",
+      "city": "Prague",
+      "country": "Czechia",
+      "month": "2017-03",
+      "latitude": 50.08,
+      "longitude": 14.44
+    },
+    {
+      "id": "cesky-krumlov-2017-03",
+      "city": "Český Krumlov",
+      "country": "Czechia",
+      "month": "2017-03",
+      "latitude": 48.81,
+      "longitude": 14.32
+    },
+    {
+      "id": "jukkasjarvi-2017-02",
+      "city": "Jukkasjärvi",
+      "country": "Sweden",
+      "month": "2017-02",
+      "latitude": 67.85,
+      "longitude": 20.6
+    },
+    {
+      "id": "narvik-2017-02",
+      "city": "Narvik",
+      "country": "Norway",
+      "month": "2017-02",
+      "latitude": 68.44,
+      "longitude": 17.43
+    },
+    {
+      "id": "rovaniemi-2017-02",
+      "city": "Rovaniemi",
+      "country": "Finland",
+      "month": "2017-02",
+      "latitude": 66.5,
+      "longitude": 25.73
+    },
+    {
+      "id": "bucharest-2017-01",
+      "city": "Bucharest",
+      "country": "Romania",
+      "month": "2017-01",
+      "latitude": 44.43,
+      "longitude": 26.1
+    },
+    {
+      "id": "sinaia-2017-01",
+      "city": "Sinaia",
+      "country": "Romania",
+      "month": "2017-01",
+      "latitude": 45.35,
+      "longitude": 25.55
+    },
+    {
+      "id": "bran-2017-01",
+      "city": "Bran",
+      "country": "Romania",
+      "month": "2017-01",
+      "latitude": 45.52,
+      "longitude": 25.37
+    },
+    {
+      "id": "rasnov-2017-01",
+      "city": "Râșnov",
+      "country": "Romania",
+      "month": "2017-01",
+      "latitude": 45.59,
+      "longitude": 25.46
+    },
+    {
+      "id": "brasov-2017-01",
+      "city": "Brașov",
+      "country": "Romania",
+      "month": "2017-01",
+      "latitude": 45.65,
+      "longitude": 25.61
+    },
+    {
+      "id": "sibiu-2017-01",
+      "city": "Sibiu",
+      "country": "Romania",
+      "month": "2017-01",
+      "latitude": 45.8,
+      "longitude": 24.15
+    },
+    {
+      "id": "turda-2017-01",
+      "city": "Turda",
+      "country": "Romania",
+      "month": "2017-01",
+      "latitude": 46.57,
+      "longitude": 23.79
+    },
+    {
+      "id": "cluj-napoca-2017-01",
+      "city": "Cluj-Napoca",
+      "country": "Romania",
+      "month": "2017-01",
+      "latitude": 46.77,
+      "longitude": 23.62
+    },
+    {
+      "id": "sturovo-2017-01",
+      "city": "Štúrovo",
+      "country": "Slovakia",
+      "month": "2017-01",
+      "latitude": 47.8,
+      "longitude": 18.72
+    },
+    {
+      "id": "esztergom-2017-01",
+      "city": "Esztergom",
+      "country": "Hungary",
+      "month": "2017-01",
+      "latitude": 47.79,
+      "longitude": 18.74
+    },
+    {
+      "id": "visegrad-2017-01",
+      "city": "Visegrád",
+      "country": "Hungary",
+      "month": "2017-01",
+      "latitude": 47.79,
+      "longitude": 18.97
+    },
+    {
+      "id": "szentendre-2017-01",
+      "city": "Szentendre",
+      "country": "Hungary",
+      "month": "2017-01",
+      "latitude": 47.67,
+      "longitude": 19.08
+    },
+    {
+      "id": "budapest-2017-01",
+      "city": "Budapest",
+      "country": "Hungary",
+      "month": "2017-01",
+      "latitude": 47.5,
+      "longitude": 19.04
+    },
+    {
+      "id": "bath-2016-12",
+      "city": "Bath",
+      "country": "United Kingdom",
+      "month": "2016-12",
+      "latitude": 51.38,
+      "longitude": -2.36
+    },
+    {
+      "id": "milton-keynes-2016-12",
+      "city": "Milton Keynes",
+      "country": "United Kingdom",
+      "month": "2016-12",
+      "latitude": 52.04,
+      "longitude": -0.76
+    },
+    {
+      "id": "london-2016-12",
+      "city": "London",
+      "country": "United Kingdom",
+      "month": "2016-12",
+      "latitude": 51.51,
+      "longitude": -0.13
+    },
+    {
+      "id": "antwerp-2016-12",
+      "city": "Antwerp",
+      "country": "Belgium",
+      "month": "2016-12",
+      "latitude": 51.22,
+      "longitude": 4.4
+    },
+    {
+      "id": "bruges-2016-12",
+      "city": "Bruges",
+      "country": "Belgium",
+      "month": "2016-12",
+      "latitude": 51.21,
+      "longitude": 3.22
+    },
+    {
+      "id": "ghent-2016-12",
+      "city": "Ghent",
+      "country": "Belgium",
+      "month": "2016-12",
+      "latitude": 51.05,
+      "longitude": 3.72
+    },
+    {
+      "id": "brussels-2016-12",
+      "city": "Brussels",
+      "country": "Belgium",
+      "month": "2016-12",
+      "latitude": 50.85,
+      "longitude": 4.35
+    },
+    {
+      "id": "helsinki-2016-11",
+      "city": "Helsinki",
+      "country": "Finland",
+      "month": "2016-11",
+      "latitude": 60.17,
+      "longitude": 24.94
+    },
+    {
+      "id": "bergen-2016-10",
+      "city": "Bergen",
+      "country": "Norway",
+      "month": "2016-10",
+      "latitude": 60.39,
+      "longitude": 5.32
+    },
+    {
+      "id": "volendam-2016-10",
+      "city": "Volendam",
+      "country": "Netherlands",
+      "month": "2016-10",
+      "latitude": 52.5,
+      "longitude": 5.07
+    },
+    {
+      "id": "zaandam-2016-10",
+      "city": "Zaandam",
+      "country": "Netherlands",
+      "month": "2016-10",
+      "latitude": 52.44,
+      "longitude": 4.83
+    },
+    {
+      "id": "amsterdam-2016-10",
+      "city": "Amsterdam",
+      "country": "Netherlands",
+      "month": "2016-10",
+      "latitude": 52.37,
+      "longitude": 4.9
+    },
+    {
+      "id": "tallinn-2016-09",
+      "city": "Tallinn",
+      "country": "Estonia",
+      "month": "2016-09",
+      "latitude": 59.44,
+      "longitude": 24.75
+    },
+    {
+      "id": "gothenburg-2016-08",
       "city": "Gothenburg",
       "country": "Sweden",
-      "month": "2016-12",
+      "month": "2016-08",
       "latitude": 57.71,
       "longitude": 11.97
     },
