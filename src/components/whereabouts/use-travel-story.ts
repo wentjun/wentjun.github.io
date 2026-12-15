@@ -116,8 +116,12 @@ export default function useTravelStory() {
       const tail = lastRow
         ? Math.max(0, list.clientHeight - readableStart - lastRow.height)
         : 0;
+      // A larger pinned year changes the readable viewport even when the
+      // history column itself has the same width and height.
       const resized =
-        width !== list.clientWidth || height !== list.clientHeight;
+        width !== list.clientWidth ||
+        height !== list.clientHeight ||
+        previousStart !== readableStart;
       width = list.clientWidth;
       height = list.clientHeight;
       // The browser can clamp scrollTop when the compact rows get shorter.

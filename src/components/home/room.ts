@@ -18,6 +18,55 @@ import {
   soft,
   stillAt,
 } from './lighting';
+import type { LightTransition } from './projection';
+import { measureTextPatches } from './text-mask';
+
+const twilightRange = 0.36;
+
+// Map the text into the canvas's object-fit: cover crop. Only the vertical
+// position changes with the light, so layout reads can stay off the frame loop.
+function readingArea(
+  room: HTMLElement,
+  canvas: HTMLCanvasElement,
+  naturalSun: number
+) {
+  const title = room.querySelector('h1');
+  const bio = room.querySelector('p')?.getBoundingClientRect();
+  const box = canvas.getBoundingClientRect();
+  if (!title || !bio || !box.width || !box.height) return;
+  const heading = title.getBoundingClientRect();
+  const scale = Math.max(box.width / canvas.width, box.height / canvas.height);
+  const compact = matchMedia('(max-width: 700px)').matches;
+  const overflowX = canvas.width - box.width / scale;
+  const cropX = overflowX * (compact ? 0.72 : 0.5);
+  const height = heading.height / scale;
+
+  // Keep the broad fade when a tap starts near the ink switch. Otherwise
+  // bright leaves can appear in a single frame. A wrapped title also needs
+  // the broad fade since its box no longer measures one line of type.
+  const strength =
+    height && title.getClientRects().length === 1
+      ? soft((Math.abs(naturalSun - 0.5) - twilightRange) / 0.1)
+      : 0;
+  const fit = (base: number, fraction: number) =>
+    base + strength * (height * fraction - base);
+  // Blend the line masks into the broad reading area as twilight approaches.
+  const patches = strength
+    ? measureTextPatches(room, scale, box.left - cropX * scale, box.top)
+    : [];
+  const above = compact ? fit(54, 0.44) : 54 - strength * height * 0.17;
+  const beyond = compact ? fit(84, 0.62) : 84;
+  return {
+    patches,
+    strength,
+    top: (heading.top - box.top) / scale - above,
+    right: (heading.right - box.left) / scale + cropX + beyond,
+    fadeY: compact ? fit(52, 0.63) : 52,
+    fadeX: compact ? fit(78, 0.56) : 78,
+    lower: (bio.top - box.top) / scale,
+    overflowY: compact ? 0 : canvas.height - box.height / scale,
+  };
+}
 
 export function attachRoom(
   room: HTMLElement,
@@ -74,9 +123,43 @@ export function attachRoom(
     }
   }
 
-  function paint(frame: Light) {
+  let area: ReturnType<typeof readingArea>;
+  const resize = new ResizeObserver(() => {
+    area = undefined;
+  });
+  resize.observe(canvas);
+  const content = room.querySelector('h1')?.parentElement;
+  if (content) resize.observe(content);
+  const footer = room.querySelector('footer');
+  if (footer) resize.observe(footer);
+
+  function transitionAt(sun: number): LightTransition | undefined {
+    // A switch from natural twilight may start very close to the ink
+    // change. Taper back to the exact clock rendering at that endpoint.
+    const local = sun < 0.5 === natural.sun < 0.5;
+    const range = local
+      ? Math.min(twilightRange, Math.abs(natural.sun - 0.5))
+      : twilightRange;
+    if (Math.abs(sun - 0.5) >= range) return;
+    area ??= readingArea(room, canvas, natural.sun);
+    if (!area) return;
+    const offset = area.overflowY * (0.5 - 0.35 * sun);
+    return {
+      text: area.patches.length
+        ? { patches: area.patches, strength: area.strength, offset }
+        : undefined,
+      top: area.top + offset,
+      right: area.right,
+      fadeX: area.fadeX,
+      fadeY: area.fadeY,
+      lower: area.lower + offset,
+      range,
+    };
+  }
+
+  function paint(frame: Light, transition?: LightTransition) {
     light = frame;
-    breeze.paint(frame, !reduced.matches);
+    breeze.paint(frame, !reduced.matches, transition);
   }
 
   function syncClock(instant = false) {
@@ -108,6 +191,7 @@ export function attachRoom(
     const start = performance.now(),
       from = light,
       at = progress;
+    area = undefined;
     const duration = 1600 * Math.abs(end - at);
     if (from.sun < 0.5 !== dark) {
       const fraction = (0.5 - from.sun) / (target.sun - from.sun);
@@ -121,7 +205,8 @@ export function attachRoom(
       const t = Math.min(1, (now - start) / duration);
       const eased = soft(t);
       progress = at + (end - at) * eased;
-      paint(blend(from, target, eased));
+      const frame = blend(from, target, eased);
+      paint(frame, t < 1 ? transitionAt(frame.sun) : undefined);
       animation = t < 1 ? requestAnimationFrame(tick) : 0;
     }
     animation = requestAnimationFrame(tick);
@@ -284,6 +369,7 @@ export function attachRoom(
   }, 15000);
   return () => {
     events.abort();
+    resize.disconnect();
     breeze.stop();
     clearInterval(clock);
     clearTimeout(duskBlink);

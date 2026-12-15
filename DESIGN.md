@@ -30,7 +30,7 @@ typography:
     letterSpacing: "-0.04em"
   introduction:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "clamp(1.19rem, max(0.92rem + 1.1vw, 2.48vw), 2.625rem)"
+    fontSize: "clamp(1.19rem, 0.92rem + 1.1vw, 2rem)"
     fontWeight: 420
     lineHeight: 1.27
     letterSpacing: "-0.032em"
@@ -54,47 +54,47 @@ typography:
     letterSpacing: "-0.04em"
   map-brand:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "26px"
+    fontSize: "1.625rem"
     fontWeight: 740
   map-brand-compact:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "21px"
+    fontSize: "1.3125rem"
     fontWeight: 740
   map-visit:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "21px"
+    fontSize: "1.3125rem"
     fontWeight: 500
   map-visit-compact:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "19px"
+    fontSize: "1.1875rem"
     fontWeight: 500
   map-country:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "clamp(15px, 1.28vw, 20px)"
+    fontSize: "clamp(0.9375rem, 1.28vw + 0.9375rem - 15px, 1.25rem)"
     fontWeight: 400
   map-year-compact:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "15px"
+    fontSize: "0.9375rem"
     fontWeight: 620
   map-attribution:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "12px"
+    fontSize: "0.75rem"
     fontWeight: 400
   map-status:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "clamp(16px, 1.34vw, 24px)"
+    fontSize: "clamp(1rem, 1.34vw + 1rem - 16px, 1.5rem)"
     fontWeight: 460
     lineHeight: 1.4
   map-year:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "17px"
+    fontSize: "1.0625rem"
     fontWeight: 620
   map-date:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "14px"
+    fontSize: "0.875rem"
   map-date-compact:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "13px"
+    fontSize: "0.8125rem"
 rounded:
   link-focus: "3px"
   cat-focus: "9px"
@@ -141,19 +141,20 @@ Near twilight the text moves toward black or white to preserve contrast. The cat
 
 Use the bundled variable sans throughout. Set the name at weight 760 with tight tracking. Its size follows the content width, with a separate height limit in short landscape. The cat’s paws rest on the final letter. Keep the button inline with the name and reserve space for the tail. The inline flex baseline keeps the cat above the arch of the final “n” in Safari.
 
-Keep both paragraphs in [the homepage](src/components/home/home.tsx). The first introduces the person and the work. The closing thought about making everyday tasks easier stands on its own. The bio spans at most 27em. At widths of 64rem and up with at least 501px of height, the closing paragraph uses 94% of the opening size with a 1.125rem floor. Both paragraphs share the same size on phones.
+Keep both paragraphs in [the homepage](src/components/home/home.tsx). The first introduces the person and the work. The closing thought about AI in everyday life stands on its own. The bio spans at most 27em and the opening size tops out at 2rem. At widths of 64rem and up with at least 501px of height, the closing paragraph uses 94% of the opening size with a 1.125rem floor. Both paragraphs share the same size on phones.
 
 ## Layout and navigation
 
 The content and footer share an 85rem maximum width. The layout fills the small viewport height and honors safe-area insets. Let the space above the name shrink before the footer crowds the bio. Allow vertical scrolling when visitors enlarge the text.
 
-Writing, GitHub and LinkedIn lead into Whereabouts, with Write to me at the far edge. In phone portrait the profiles share the first row and travel and contact share the second. At a container width of 16rem or less the links stack. Short landscape layouts tighten spacing and let the name grow fluidly. Check both sides of 480 × 352/353 and 576/577 × 320.
+LinkedIn, GitHub and Writing lead into Whereabouts, with Write to me at the far edge. In phone portrait the profiles share the first row and travel and contact share the second. At a container width of 16rem or less the links stack. Short landscape layouts tighten spacing and let the name grow fluidly. Check both sides of 480 × 352/353 and 576/577 × 320.
 
 Links rest as plain text. Hover and keyboard focus bring in an underline and swap the ink and accent colors. Write to me carries the accent at rest and opens a native email link. All targets have at least 44px of touch space in each dimension. The cat’s focus frame stays open above the lettering. Forced colors use the system palette, underlined links and a visible lighting state.
 
 ## Interaction and motion
 
 - A click, tap or keyboard activation on the cat switches lighting. Its accessible name stays “Night lighting” and its pressed state indicates night. A gentle stroke can prompt a blink. The next tap still works.
+- During the switch, ease the wall behind each bio line and footer link through a common midtone as the ink changes. Let more shadow show through the larger letters of the name. Fade the correction softly into the uncovered wall so the leaves remain visible without outlining the words. Keep the broader fade at twilight and when the name wraps. Measure the text again after a resize. The resting wall and the travel atlas continue to follow the Singapore light schedule.
 - Reduced motion keeps the switch available and leaves the room still. The fallback image can follow the switch if the worker is unavailable. With JavaScript disabled the introduction, skip link and five destinations remain available.
 - Skip to links focuses the navigation in place. Browser Back restores the selected light for that visit. After a keyboard trip to Whereabouts, focus returns to Whereabouts and the next keyboard stop is Write to me. A pointer visit does not request that focus. The home link on the map carries the lighting choice into a new entry without requesting focus on Whereabouts.
 
@@ -176,9 +177,11 @@ The sage map multiplies into daylight and sits at 68% opacity at night. Its edge
 
 The arrow and Wen Tjun form one home link. On wider screens the history runs down the left and the selected place sits below the map on the right. Phone portrait stacks the map and place above the history. Short landscape keeps both columns. The selected city uses the homepage typeface at weight 725 with tight tracking. The country sits beneath it unless it repeats the city. The status reads “Currently in”, “Was in” or “Heading to”, with a full month and year for a dated visit.
 
-At the top of the history, show the current location. As the list scrolls, select the first visit whose row centre clears the top fade and pin that visit’s year. Let the list stop anywhere without snapping. Keep the same visit when the viewport changes height or rotates. A fine line separates years. Ordinary rows rely on spacing. A 6px accent dot and heavier name mark the selected visit. Hovering another row only underlines its city. Keep the inset keyboard focus outline clear of both fades.
+Scale the reading text and controls with the browser’s default font size. Keep the destination title sized to its column. Let the pinned year reserve its full line and move the month below the city as the column narrows. When enlarged text needs more than one screen, scrolling over the map moves the page and scrolling the list still moves through visits.
 
-Scrolling the list, rolling the wheel over the map or swiping vertically moves through the same chronological sequence. A row click selects an exact visit. Within the history, arrows step through visits, Home returns to the current location and End reaches the oldest visit. The footer offers a shortcut back to the current location and a Natural Earth credit when height permits. On short screens scroll to the top to return.
+At the top of the history, show the current location. As the list scrolls, select the first visit whose row centre clears the top fade and pin that visit’s year. Let the list stop anywhere without snapping. Keep the same visit when text scales, the viewport changes height or the device rotates. A fine line separates years. Ordinary rows rely on spacing. A 6px accent dot and heavier name mark the selected visit. Hovering another row only underlines its city. Keep the inset keyboard focus outline clear of both fades.
+
+When the atlas fits the screen, scrolling the list, rolling the wheel over the map or swiping vertically moves through the same chronological sequence. A row click selects an exact visit. Within the history, arrows step through visits, Home returns to the current location and End reaches the oldest visit. The footer offers a shortcut back to the current location and a Natural Earth credit when height permits. On short screens scroll to the top to return.
 
 ### Map and motion
 
@@ -188,6 +191,6 @@ The [travelling cat](src/components/whereabouts/travelling-cat.tsx) appears besi
 
 ### Camera motion
 
-**The Latest Selection Rule.** Each selection cancels the pending camera frame and starts from the current interpolated position. Stops less than three screen pixels apart settle immediately. Other nearby travel takes 420ms; travel beyond one viewport width takes 720ms and widens progressively, capped at a 25% reduction in scale. Position uses smoothstep easing (`t² × (3 − 2t)`); widening uses a sine-squared envelope and returns to the destination scale. Repeat visits to the same city share geometry and do not restart movement. Reduced motion, first measurement, and resize apply the destination immediately. Country highlighting fades over 450ms with `ease`, or changes instantly under reduced motion.
+**The Latest Selection Rule.** Each selection cancels the pending camera frame and starts from the current interpolated position. Stops less than three screen pixels apart settle immediately. Other nearby travel takes 420ms. Travel beyond one viewport width takes 720ms and widens progressively, capped at a 25% reduction in scale. To soften detours during a fast swipe, position uses quintic smootherstep (`t³ × (10 − 15t + 6t²)`) and widening follows `sin⁴(πt)`. The camera returns to the destination scale. Repeat visits to the same city share geometry and do not restart movement. Reduced motion, first measurement, and resize apply the destination immediately. Country highlighting fades over 450ms with `ease`, or changes instantly under reduced motion.
 
 Evidence: `src/components/whereabouts/whereabouts.module.css`, `whereabouts.tsx`, `travel-map.tsx`, `travel-camera.ts`, and `use-travel-story.ts`; `src/app/layout.tsx`; `src/styles/global.css`; `public/world-map.svg`; `scripts/generate-travel-map.py`.

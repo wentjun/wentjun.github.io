@@ -102,6 +102,134 @@ test('the lid meets the eye during the lighting change and pupils dilate towards
   expect(await radius()).toBeGreaterThan(4.7);
 });
 
+// Coordinates are in the 768 × 512 wall, after accounting for each crop.
+async function wallPatch(page: Page, patch: [number, number, number, number]) {
+  return page.locator('canvas').evaluate((wall: HTMLCanvasElement, rect) => {
+    const context = wall.getContext('2d');
+    if (!context) throw Error('Missing wall');
+    const { data } = context.getImageData(...rect);
+    let sum = 0;
+    let squares = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const luma =
+        0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+      sum += luma;
+      squares += luma * luma;
+    }
+    const count = data.length / 4;
+    const mean = sum / count;
+    return { mean, deviation: Math.sqrt(squares / count - mean * mean) };
+  }, patch);
+}
+
+async function switchAt(page: Page, time: string) {
+  const start = new Date(`2026-12-13T${time}+08:00`);
+  await page.clock.install({ time: new Date(+start - 1000) });
+  await page.clock.pauseAt(start);
+  await page.goto('/');
+  await expect(page.locator('main')).toHaveAttribute('data-rendered', '');
+  await page.evaluate(() => document.fonts.ready);
+  await page.getByRole('button', { name: 'Night lighting' }).click();
+}
+
+for (const { width, height, patch, minimum, besideBio, contact } of [
+  {
+    width: 430,
+    height: 775,
+    patch: [534, 139, 59, 33],
+    minimum: 10,
+    besideBio: [536, 247, 93, 59],
+    contact: [556, 469, 52, 6],
+  },
+  {
+    width: 1440,
+    height: 900,
+    patch: [414, 114, 48, 26],
+    minimum: 5,
+    besideBio: [506, 268, 253, 48],
+    contact: [652, 445, 44, 6],
+  },
+] as const) {
+  test(`the blink preserves shadows above the cat and beside the bio on a ${width}px screen`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await switchAt(page, '12:30:00');
+    await page.clock.fastForward(800);
+    // The worker may still be presenting an earlier frame.
+    await expect(page.locator('main')).toHaveCSS('--crop-y', '32.5%');
+    expect((await wallPatch(page, [...patch])).deviation).toBeGreaterThan(
+      minimum
+    );
+    expect((await wallPatch(page, [...besideBio])).deviation).toBeGreaterThan(
+      3
+    );
+    // The link needs a stable midtone even when the rest of the wall
+    // beside the words still has strong light and shade.
+    const link = await wallPatch(page, [...contact]);
+    expect(link.mean).toBeCloseTo(117, 0);
+    expect(link.deviation).toBeLessThan(1);
+  });
+}
+
+test('a tap just before dawn avoids a flash above the name', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 430, height: 775 });
+  await switchAt(page, '06:42:23');
+  const strip: [number, number, number, number] = [348, 142, 284, 26];
+  const before = await wallPatch(page, strip);
+  await page.clock.fastForward(16);
+  await expect(page.locator('main')).not.toHaveAttribute('data-dark', '');
+  const after = await wallPatch(page, strip);
+  expect(after.mean - before.mean).toBeLessThan(30);
+});
+
+test('the foliage stays continuous through the ink switch and a reversed tap', async ({
+  page,
+}) => {
+  const noon = new Date('2026-12-13T12:30:00+08:00');
+  await page.clock.install({ time: noon });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const room = page.locator('main');
+  const cat = page.getByRole('button', { name: 'Night lighting' });
+  await expect(room).toHaveAttribute('data-rendered', '');
+  await page.clock.pauseAt(new Date(+noon + 5000));
+
+  // Sample a dense branch in wall coordinates. Wait for the worker to
+  // present each pose before comparing the two sides of the switch.
+  const foliage = () =>
+    page.locator('canvas').evaluate((wall: HTMLCanvasElement) => {
+      const context = wall.getContext('2d');
+      if (!context) throw Error('Missing wall');
+      const { data } = context.getImageData(570, 128, 48, 20);
+      let total = 0;
+      for (let i = 1; i < data.length; i += 4) total += data[i];
+      return total / (data.length / 4);
+    });
+  const crop = () =>
+    room.evaluate((node) =>
+      parseFloat(node.style.getPropertyValue('--crop-y'))
+    );
+  await cat.click();
+  await page.clock.runFor(400);
+  await page.setViewportSize({ width: 430, height: 932 });
+  await page.clock.runFor(384);
+  await expect.poll(crop).toBeGreaterThan(31);
+  await expect(room).not.toHaveAttribute('data-dark', '');
+  const day = await foliage();
+  await page.clock.runFor(48);
+  await expect(room).toHaveAttribute('data-dark', '');
+  const night = await foliage();
+  expect(Math.abs(day - night)).toBeLessThan(15);
+  await cat.click();
+  await page.clock.runFor(1000);
+  await expect.poll(crop).toBe(15);
+  await expect(room).not.toHaveAttribute('data-dark', '');
+  await expect(cat).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('the canopy shades the cat and reduced motion keeps lighting operable without gestures', async ({
   page,
 }) => {

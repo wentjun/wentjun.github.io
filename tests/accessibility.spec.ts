@@ -49,9 +49,9 @@ test('increased text spacing keeps the name, bio and controls usable on a narrow
   await page.keyboard.press('Space');
   await expect(cat).toHaveAttribute('aria-pressed', String(pressed !== 'true'));
   for (const name of [
-    'Writing',
-    'GitHub',
     'LinkedIn',
+    'GitHub',
+    'Writing',
     'Whereabouts',
     'Write to me by email',
   ]) {

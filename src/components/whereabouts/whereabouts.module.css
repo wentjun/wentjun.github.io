@@ -12,11 +12,13 @@
   --head: clamp(64px, 10svh, 88px);
   --indent: 16px;
   --row: 70px;
+  --year: 1.0625rem;
   --title: clamp(62px, 8vw, 130px);
   color-scheme: light;
   font-family: var(--font-sans), Arial, sans-serif;
   position: relative;
   isolation: isolate;
+  container: atlas / size;
   height: 100svh;
   overflow: hidden;
   display: flex;
@@ -104,7 +106,9 @@
 }
 .page .skip {
   position: absolute;
-  top: -100px;
+  top: 84px;
+  transform: translateY(calc(-100% - 90px));
+  font-size: 1rem;
   left: 24px;
   padding: 12px;
   background: var(--ink);
@@ -112,7 +116,7 @@
   z-index: 10;
 }
 .skip:focus {
-  top: 84px;
+  transform: none;
 }
 .header,
 .main,
@@ -137,7 +141,7 @@
   align-items: center;
   gap: 12px;
   font-weight: 740;
-  font-size: 26px;
+  font-size: 1.625rem;
   letter-spacing: -0.04em;
   min-height: 44px;
 }
@@ -169,7 +173,10 @@
   container-type: inline-size;
 }
 .status {
-  font-size: clamp(16px, 1.34vw, 24px);
+  overflow-wrap: anywhere;
+  /* Keep the viewport contribution at the default 16px root and let
+     the reading size grow with the visitor's font preference. */
+  font-size: clamp(1rem, 1.34vw + 1rem - 16px, 1.5rem);
   letter-spacing: -0.025em;
   font-weight: 460;
 }
@@ -186,7 +193,7 @@
 }
 .placeTitle > .country {
   display: block;
-  font-size: clamp(15px, 1.28vw, 20px);
+  font-size: clamp(0.9375rem, 1.28vw + 0.9375rem - 15px, 1.25rem);
   margin-top: 12px;
   line-height: 1.2;
   min-height: 1.2em;
@@ -196,7 +203,7 @@
   color: var(--muted);
 }
 .detail .note {
-  font-size: 14px;
+  font-size: 0.875rem;
   margin-top: 12px;
   color: var(--muted);
   overflow-wrap: anywhere;
@@ -205,10 +212,12 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  flex-wrap: wrap;
+  column-gap: 12px;
   min-height: 54px;
   padding-bottom: 8px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .footer a,
 .footer .return {
@@ -219,7 +228,7 @@
 }
 .footer .return {
   margin-right: auto;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 560;
   color: var(--ink);
   background: none;
@@ -366,9 +375,11 @@
   display: flex;
   flex-direction: column;
   margin-left: calc(-1 * var(--indent));
+  container-type: inline-size;
 }
 .historyScroll {
-  --year-space: 32px;
+  /* Reserve the pinned heading's line and bottom padding above the fade. */
+  --year-space: max(32px, var(--year) * 1.4 + 8px);
   --fade-size: 7px;
   --readable-start: calc(var(--year-space) + var(--fade-size));
   --fade: 0px;
@@ -422,7 +433,7 @@
 .year h2,
 .floatingYear {
   padding: 0 0 8px var(--indent);
-  font-size: 17px;
+  font-size: var(--year);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   font-weight: 620;
@@ -448,7 +459,7 @@
   gap: 10px;
   min-height: var(--row);
   width: 100%;
-  padding: 6px 2px 6px var(--indent);
+  padding: 6px 8px 6px var(--indent);
   border: 0;
   background: transparent;
   text-align: left;
@@ -461,14 +472,14 @@
   overflow-wrap: anywhere;
 }
 .visitPlace > span:first-child {
-  font-size: 21px;
+  font-size: 1.3125rem;
   font-weight: 500;
   letter-spacing: -0.025em;
   line-height: 1.2;
 }
 .visitPlace > span:last-child,
 .year time {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 .year time {
@@ -478,7 +489,8 @@
 .year button[aria-pressed="true"]::before {
   content: "";
   position: absolute;
-  left: 1px;
+  left: 4px;
+  top: calc(50% - 3px);
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -513,7 +525,7 @@
     --gap: 36px;
   }
   .visitPlace > span:first-child {
-    font-size: 19px;
+    font-size: 1.1875rem;
   }
 }
 @media (max-width: 800px) {
@@ -523,30 +535,27 @@
     --head: 60px;
     --indent: 14px;
     --row: 64px;
+    --year: 0.9375rem;
   }
   .brand {
-    font-size: 21px;
+    font-size: 1.3125rem;
     gap: 7px;
   }
   .brand svg {
     width: 17px;
   }
-  .year h2,
-  .floatingYear {
-    font-size: 15px;
-  }
   .visitPlace > span:last-child,
   .year time {
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .status {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   .detail h1 {
     margin-top: 7px;
   }
   .placeTitle > .country {
-    font-size: 14px;
+    font-size: 0.875rem;
     margin-top: 6px;
   }
   .footer {
@@ -554,11 +563,14 @@
     padding: 0;
   }
   .footer .return {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 }
-@media (max-width: 800px) and (min-height: 501px),
-  (max-width: 540px) and (orientation: portrait) {
+/* Follow the atlas's usable shape, including when enlarged text extends
+   a short page below the viewport. */
+@container atlas ((max-width: 800px) and (min-height: 501px)) or (
+  (max-width: 540px) and (orientation: portrait)
+) {
   .main {
     padding-top: 0;
   }
@@ -599,6 +611,7 @@
     --head: 50px;
     --title: clamp(34px, 8.7vw, 59px);
     --row: 56px;
+    --year: 0.875rem;
   }
   .main {
     padding-top: 4px;
@@ -611,17 +624,13 @@
     padding-bottom: 0;
   }
   .status {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .detail h1 {
     margin-top: 4px;
   }
-  .year h2,
-  .floatingYear {
-    font-size: 14px;
-  }
   .visitPlace > span:first-child {
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
   .visit {
     padding-block: 3px;
@@ -632,11 +641,15 @@
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .page {
+    /* Leave space for the pinned year and one enlarged visit. */
+    min-height: 9rem;
     --side: 24px;
-    --rail: 28vw;
+    --rail: clamp(28vw, 7.5rem, 42vw);
     --gap: 24px;
     --title: clamp(30px, 6.5vw, 53px);
   }
+}
+@container atlas (max-height: 500px) and (orientation: landscape) {
   .explorer {
     gap: var(--gap);
   }
@@ -656,23 +669,62 @@
       );
   }
 }
+@media (max-width: 560px) and (orientation: landscape) {
+  .page {
+    /* The same visit may take an extra line in the narrow rail. */
+    min-height: 11rem;
+  }
+}
+@media (max-width: 400px), (max-width: 540px) and (orientation: portrait) {
+  .page {
+    min-height: 15rem;
+  }
+}
+/* If large text needs more than one screen, let the page scroll over
+   the map. The history retains its own scrolling and keyboard controls. */
+@container atlas (height > 100svh) {
+  .mapSection {
+    pointer-events: none;
+  }
+  .historyScroll {
+    overscroll-behavior: auto;
+  }
+}
+@container atlas (orientation: portrait) and (height < 17rem) {
+  .history {
+    padding-top: 4px;
+  }
+  .historyScroll[data-after="true"] {
+    --end: 8px;
+  }
+}
 /* Leave room for the pin and country when increased spacing wraps the title. */
-@media (max-height: 340px) and (orientation: landscape) {
+@container atlas (max-height: 340px) and (orientation: landscape) {
   .detail h1 {
     --title: clamp(18px, min(9cqi, 13svh), 6.5vw);
   }
 }
-@media (max-width: 400px) and (orientation: landscape) {
+/* Give the city the full row before the month can split a word. */
+@container (width < 10.6875rem) {
   .visit {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 3px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    gap: 3px 6px;
+  }
+  .visitPlace {
+    display: contents;
+  }
+  .visitPlace > span:first-child {
+    grid-column: 1 / -1;
+  }
+}
+@container (width < 7.5rem) {
+  .visit {
+    grid-template-columns: minmax(0, 1fr);
   }
   .year time {
     margin-left: 0;
-  }
-  .year button[aria-pressed="true"]::before {
-    top: calc(50% - 3px);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -711,10 +763,16 @@
     display: none;
   }
   .pin {
+    forced-color-adjust: none;
+    --paper: Canvas;
     background: CanvasText;
+  }
+  .pin[data-selected-pin] {
+    background: Highlight;
   }
   .pin[data-selected-pin]::after {
     border-color: CanvasText;
+    outline-color: Canvas;
   }
   .year button[aria-pressed="true"]::before {
     background: Highlight;

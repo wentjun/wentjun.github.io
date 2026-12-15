@@ -11,9 +11,9 @@ import { carryLight } from './light-preference';
 import { attachRoom } from './room';
 
 const profiles = [
-  ['Writing', 'https://www.freecodecamp.org/news/author/wentjun/'],
-  ['GitHub', 'https://github.com/wentjun'],
   ['LinkedIn', 'https://www.linkedin.com/in/wentjun/'],
+  ['GitHub', 'https://github.com/wentjun'],
+  ['Writing', 'https://www.freecodecamp.org/news/author/wentjun/'],
 ] as const;
 
 export default function Home() {

@@ -113,7 +113,7 @@
   word-spacing: -0.035em;
 }
 .intro {
-  --intro-size: clamp(1.19rem, max(0.92rem + 1.1vw, 2.48vw), 2.625rem);
+  --intro-size: clamp(1.19rem, 0.92rem + 1.1vw, 2rem);
   margin: var(--intro-gap) 0 0;
   display: grid;
   gap: 0.5em;

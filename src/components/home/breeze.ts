@@ -1,5 +1,5 @@
 import type { Light } from './lighting';
-import type { FrameRequest, FrameResult } from './projection';
+import type { FrameRequest, FrameResult, LightTransition } from './projection';
 
 // Keep at most one frame in flight. A slow device draws the latest pose
 // instead of playing back missed frames or delaying a second cat tap.
@@ -16,6 +16,7 @@ export function createBreeze(
   let worker: Worker | undefined;
   let pixels: ImageData | undefined;
   let requested: Light;
+  let transition: LightTransition | undefined;
   let sent: Light | undefined;
   let moving = false;
   let timer = 0;
@@ -112,6 +113,7 @@ export function createBreeze(
     const request: FrameRequest = {
       pixels,
       light,
+      transition,
       time,
       power: gust?.power ?? 1,
       phase: gust?.phase ?? 0,
@@ -155,8 +157,9 @@ export function createBreeze(
     };
   }
 
-  function paint(light: Light, animate: boolean) {
+  function paint(light: Light, animate: boolean, region?: LightTransition) {
     requested = light;
+    transition = region;
     if (unavailable) return present(light, false);
     if (worker && moving !== animate) stop();
     moving = animate;

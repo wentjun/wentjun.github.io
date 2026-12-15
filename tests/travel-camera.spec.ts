@@ -35,6 +35,19 @@ function harness() {
   };
 }
 
+test('rapid selections barely move or widen the map before the final flight', () => {
+  const h = harness();
+  for (const x of [200, 850, 220, 790]) {
+    h.motion.move({ x, y: 180, scale: 10 }, 1000);
+    h.step(72);
+    expect(Math.abs(h.frame().x - 600)).toBeLessThan(6);
+    expect(h.frame().scale).toBeGreaterThan(9.9);
+  }
+  h.step(648);
+  expect(h.frame()).toEqual({ x: 790, y: 180, scale: 10 });
+  expect(h.pending()).toBe(0);
+});
+
 test('distant camera travel briefly widens and settles at the original detail', () => {
   const h = harness();
   const target = { x: 200, y: 140, scale: 10 };

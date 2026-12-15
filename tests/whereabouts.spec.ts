@@ -241,6 +241,180 @@ for (const width of [390, 1440]) {
   });
 }
 
+test('resizing text preserves a visit reached by free scrolling', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openPage(page);
+  const scroller = list(page);
+  await scrollToVisit(page, 'goreme-2025-05');
+  const selected = row(page, 'goreme-2025-05').getByRole('button');
+  const offset = () => scroller.evaluate((el) => el.scrollTop);
+  const before = await offset();
+  const zoom = await page.addStyleTag({ content: 'html { font-size: 200% }' });
+  await expect.poll(offset).toBeGreaterThan(before);
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
+  const enlarged = await offset();
+  await zoom.evaluate((el) => el.parentNode?.removeChild(el));
+  await expect.poll(offset).toBeLessThan(enlarged);
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('larger reading text keeps the selected visit, year and pin in view', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPage(page);
+  const visit = row(page, 'mount-maunganui-2024-10').getByRole('button');
+  await visit.press('Enter');
+  const title = page.getByRole('heading', { level: 1 });
+  const original = await title.evaluate((el) => getComputedStyle(el).fontSize);
+  for (const scale of [1.25, 1.5, 2]) {
+    await page.addStyleTag({ content: `html { font-size: ${scale * 100}% }` });
+    await expect(visit.getByText('Mount Maunganui')).toHaveCSS(
+      'font-size',
+      `${19 * scale}px`
+    );
+    await expect(visit.locator('time')).toHaveCSS(
+      'font-size',
+      `${13 * scale}px`
+    );
+    await expect(
+      page.locator('[aria-label="Travel history"] > [aria-hidden]')
+    ).toHaveCSS('font-size', `${15 * scale}px`);
+    await expect(page.getByRole('status').locator('p')).toHaveCSS(
+      'font-size',
+      `${15 * scale}px`
+    );
+    await expect(title.locator('span')).toHaveCSS(
+      'font-size',
+      `${14 * scale}px`
+    );
+    await expect(title).toHaveCSS('font-size', original);
+    await expect(page.locator('footer a')).toHaveCSS(
+      'font-size',
+      `${12 * scale}px`
+    );
+  }
+  for (const [width, height] of [
+    [390, 844],
+    [320, 480],
+    [320, 256],
+    [568, 232],
+    [844, 390],
+    [820, 1180],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(visit).toBeFocused();
+    await expect(visit).toHaveAttribute('aria-pressed', 'true');
+    await expect(map(page).locator('[data-selected-pin]')).toBeVisible();
+    if (width === 320 && height === 256) {
+      // With double-sized text the atlas is now taller than the screen.
+      // The full map gets the top of the page and the list follows it.
+      await expect(map(page).locator('[data-travelling-cat]')).toBeVisible();
+      await expect
+        .poll(() =>
+          page.getByRole('status').evaluate((details) => {
+            const history = document.querySelector(
+              '[aria-label="Travel history"]'
+            );
+            return (
+              history &&
+              details.getBoundingClientRect().bottom <=
+                history.getBoundingClientRect().top
+            );
+          })
+        )
+        .toBe(true);
+    }
+    await expect
+      .poll(() =>
+        visit.evaluate((button) => {
+          const list = button.closest<HTMLElement>('[data-before]');
+          if (!list) throw Error('Missing history');
+          const box = list.getBoundingClientRect();
+          const focused = button.getBoundingClientRect();
+          const year = list.previousElementSibling?.getBoundingClientRect();
+          const style = getComputedStyle(list);
+          return (
+            year &&
+            focused.top >= year.bottom &&
+            focused.bottom <=
+              box.bottom - parseFloat(style.scrollPaddingBottom) + 1 &&
+            list.scrollWidth <= list.clientWidth
+          );
+        })
+      )
+      .toBe(true);
+  }
+  await page.keyboard.press('End');
+  await expect(list(page).getByRole('button').last()).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(page.getByRole('status')).toContainText('Currently in');
+});
+
+test('compact history keeps city names whole and leaves room for keyboard focus', async ({
+  page,
+}) => {
+  await openPage(page);
+  await page.evaluate(() => document.fonts.ready);
+  const visit = row(page, 'guangzhou-2026-08').getByRole('button');
+  await visit.press('Enter');
+  for (const [width, height] of [
+    [402, 350],
+    [320, 256],
+    [480, 320],
+    [568, 320],
+    [390, 844],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(visit).toBeFocused();
+    const bounds = await visit.evaluate((button) => {
+      const city = button.querySelector('span span');
+      const month = button.querySelector('time');
+      if (!city || !month) throw new Error('Missing visit labels');
+      const text = document.createRange();
+      text.selectNodeContents(city);
+      return {
+        lines: text.getClientRects().length,
+        dotInset: parseFloat(getComputedStyle(button, '::before').left),
+        monthInset:
+          button.getBoundingClientRect().right -
+          month.getBoundingClientRect().right,
+      };
+    });
+    expect(bounds.lines, String(width)).toBe(1);
+    // Keep both marks clear of the 2px inset outline.
+    expect(bounds.dotInset).toBeGreaterThan(2);
+    expect(bounds.monthInset).toBeGreaterThan(2);
+  }
+});
+
+test('forced colors distinguish the selected pin from the wall and other pins', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await openPage(page);
+  const atlas = page.locator('[data-atlas]');
+  const pin = atlas.locator('[data-selected-pin]');
+  const other = atlas
+    .locator('[data-place-id]:not([data-selected-pin])')
+    .first();
+  await expect(atlas.locator('canvas')).toBeHidden();
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
+    const background = (el: HTMLElement) =>
+      getComputedStyle(el).backgroundColor;
+    const paper = await atlas.evaluate(background);
+    const ink = await other.evaluate(background);
+    expect(ink).not.toBe(paper);
+    expect(await pin.evaluate(background)).not.toBe(paper);
+    expect(await pin.evaluate(background)).not.toBe(ink);
+  }
+});
+
 test('landscape geography stays out from behind twilight month labels', async ({
   page,
 }) => {

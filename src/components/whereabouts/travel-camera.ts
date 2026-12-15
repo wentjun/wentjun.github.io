@@ -55,14 +55,15 @@ export function createCameraMotion(
           update(target);
           return;
         }
-        const ease = t * t * (3 - 2 * t);
+        // Keep short-lived selections near the visible pose during a swipe.
+        const ease = t ** 3 * (10 + t * (6 * t - 15));
         const scale = from.scale + (target.scale - from.scale) * ease;
         update({
           x: from.x + (target.x - from.x) * ease,
           y: from.y + (target.y - from.y) * ease,
           scale: Math.max(
             target.scale * 0.75,
-            scale * (1 - widen * Math.sin(Math.PI * t) ** 2)
+            scale * (1 - widen * Math.sin(Math.PI * t) ** 4)
           ),
         });
         pending = clock.request(tick);

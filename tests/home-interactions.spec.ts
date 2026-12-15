@@ -66,15 +66,18 @@ test('short landscape scales smoothly with both footer rows in view', async ({
   }
 });
 
-test('only desktop reduces the closing paragraph by six percent', async ({
+test('the bio scales up to 32px and only desktop reduces the closing paragraph', async ({
   page,
 }) => {
   await page.goto('/');
-  for (const [width, height, ratio] of [
-    [1440, 900, 0.94],
-    [1024, 768, 0.94],
-    [390, 844, 1],
-    [480, 353, 1],
+  for (const [width, height, size, ratio] of [
+    [1920, 1080, 32, 0.94],
+    [1440, 900, 30.56, 0.94],
+    [1180, 820, 27.7, 0.94],
+    [1024, 768, 25.98, 0.94],
+    [820, 1180, 23.74, 1],
+    [390, 844, 19.04, 1],
+    [480, 353, 18, 1],
   ]) {
     await page.setViewportSize({ width, height });
     const [intro, closing] = await page
@@ -82,6 +85,7 @@ test('only desktop reduces the closing paragraph by six percent', async ({
       .evaluateAll((ps) =>
         ps.map((p) => parseFloat(getComputedStyle(p).fontSize))
       );
+    expect(intro).toBeCloseTo(size, 1);
     expect(closing / intro).toBeCloseTo(ratio, 3);
   }
 });
@@ -170,9 +174,9 @@ test('the footer landmark includes profile, travel and email links', async ({
   await page.goto('/');
   const footer = page.getByRole('navigation', { name: 'Links and contact' });
   await expect(footer.getByRole('link')).toHaveText([
-    'Writing',
-    'GitHub',
     'LinkedIn',
+    'GitHub',
+    'Writing',
     'Whereabouts',
     'Write to me',
   ]);
@@ -190,7 +194,7 @@ test('phone footers group profiles above Whereabouts and contact', async ({
     [430, 932],
   ]) {
     await page.setViewportSize({ width, height });
-    const [writing, github, linkedin, travel, contact] = await footer
+    const [linkedin, github, writing, travel, contact] = await footer
       .getByRole('link')
       .evaluateAll((links) =>
         links.map((link) => {
@@ -198,12 +202,12 @@ test('phone footers group profiles above Whereabouts and contact', async ({
           return { top, bottom, left, right };
         })
       );
-    expect(github.top).toBe(writing.top);
-    expect(linkedin.top).toBe(writing.top);
-    expect(github.left - writing.right).toBeCloseTo(24);
-    expect(linkedin.left - github.right).toBeCloseTo(24);
-    expect(travel.top - writing.bottom).toBeCloseTo(12);
-    expect(travel.left).toBe(writing.left);
+    expect(github.top).toBe(linkedin.top);
+    expect(writing.top).toBe(linkedin.top);
+    expect(github.left - linkedin.right).toBeCloseTo(24);
+    expect(writing.left - github.right).toBeCloseTo(24);
+    expect(travel.top - linkedin.bottom).toBeCloseTo(12);
+    expect(travel.left).toBe(linkedin.left);
     expect(contact.top).toBe(travel.top);
     expect(contact.right).toBeCloseTo(
       await footer.evaluate((nav) => nav.getBoundingClientRect().right)
@@ -298,7 +302,7 @@ test.describe('pointer navigation', () => {
       const link = page.getByRole('link', { name: 'Whereabouts' });
       await expect(cat).toBeEnabled();
       // Switching from keyboard to a pointer must not opt into restoration.
-      await page.getByRole('link', { name: 'LinkedIn' }).focus();
+      await page.getByRole('link', { name: 'Writing' }).focus();
       await pressTab(page);
       await expect(link).toBeFocused();
       await page.keyboard.press('Enter');
@@ -360,9 +364,9 @@ for (const scheme of ['light', 'dark'] as const) {
       pressed === 'true' ? 'lighting off' : 'lighting on'
     );
     await pressTab(page);
-    const writing = page.getByRole('link', { name: 'Writing' });
-    await expect(writing).toBeFocused();
-    await expect(writing).toHaveCSS('outline-style', 'solid');
+    const linkedin = page.getByRole('link', { name: 'LinkedIn' });
+    await expect(linkedin).toBeFocused();
+    await expect(linkedin).toHaveCSS('outline-style', 'solid');
     await page.emulateMedia({ forcedColors: 'none' });
     await expect(page.locator('canvas')).toBeVisible();
     expect(await status()).toBe('none');

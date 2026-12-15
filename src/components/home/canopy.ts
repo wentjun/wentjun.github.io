@@ -178,6 +178,10 @@ export function createCanopy() {
   const X = new Float64Array(20),
     Y = new Float64Array(20),
     cuts = new Float64Array(20);
+  // Each layer enters from the top right. Track its other two edges
+  // while projecting the vertices, including wind and parallax.
+  let minX = W,
+    maxY = 0;
   let sx = 1,
     sy = 1,
     shear = 0;
@@ -188,9 +192,11 @@ export function createCanopy() {
     for (let i = 0; i < n; i++) {
       X[i] = (1536 + (X[i] - 1536) * sx + shear * Y[i]) * 0.5;
       Y[i] = (Y[i] * sy - top) * 0.5;
+      minX = min(minX, X[i]);
       lo = min(lo, Y[i]);
       hi = max(hi, Y[i]);
     }
+    maxY = max(maxY, hi);
     for (let r = max(0, Math.ceil(lo - 0.5)); r < min(hi - 0.5, H); r++) {
       const v = r + 0.5;
       let c = 0;
@@ -268,17 +274,23 @@ export function createCanopy() {
     polygon(14);
   }
   function soften(radius: number) {
+    // Each pass spreads the shadow by up to a rounded-up radius. Keep
+    // one more clear pixel for the sliding sum at the edge of the blur.
+    const passes = 3;
+    const padding = passes * Math.ceil(radius) + 1;
+    const left = max(0, Math.floor(minX) - padding);
+    const bottom = min(H, Math.ceil(maxY) + padding);
     const d = 1 / (2 * radius + 1);
     // Fractional edge samples avoid stepping as the penumbra widens.
     const extra = radius % 1;
     radius = Math.floor(radius);
     // Three box convolutions approximate an extended light source.
-    for (let pass = 0; pass < 3; pass++) {
-      for (let y = 0; y < H; y++) {
+    for (let pass = 0; pass < passes; pass++) {
+      for (let y = 0; y < bottom; y++) {
         const row = y * W;
         let p = 0;
-        for (let x = 0; x < radius; x++) p += coverage[row + x];
-        for (let x = 0; x < W; x++) {
+        for (let x = left; x < left + radius; x++) p += coverage[row + x];
+        for (let x = left; x < W; x++) {
           if (x + radius < W) p += coverage[row + x + radius];
           if (x > radius) p -= coverage[row + x - radius - 1];
           work[row + x] =
@@ -289,17 +301,21 @@ export function createCanopy() {
             d;
         }
       }
-      for (let x = 0; x < W; x++) {
+      // The work buffer is reused. Rows below this layer may still
+      // contain the previous layer's horizontal blur.
+      for (let x = left; x < W; x++) {
         let p = 0;
         for (let y = 0; y < radius; y++) p += work[x + W * y];
-        for (let y = 0; y < H; y++) {
-          if (y + radius < H) p += work[x + W * (y + radius)];
+        for (let y = 0; y < bottom; y++) {
+          if (y + radius < bottom) p += work[x + W * (y + radius)];
           if (y > radius) p -= work[x + W * (y - radius - 1)];
           coverage[x + W * y] =
             (p +
               extra *
                 ((y > radius ? work[x + W * (y - radius - 1)] : 0) +
-                  (y + radius + 1 < H ? work[x + W * (y + radius + 1)] : 0))) *
+                  (y + radius + 1 < bottom
+                    ? work[x + W * (y + radius + 1)]
+                    : 0))) *
             d;
         }
       }
@@ -315,6 +331,8 @@ export function createCanopy() {
       sy = 1 + light.drop * parallax;
       shear = light.skew * parallax;
       const opacity = plane.day + (1 - light.sun) * (plane.night - plane.day);
+      minX = W;
+      maxY = 0;
       coverage.fill(0);
       for (const branch of plane.branches) {
         const phase = branch.phase + variation;
