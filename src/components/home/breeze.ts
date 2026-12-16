@@ -1,12 +1,15 @@
 import type { Light } from './lighting';
 import type { FrameRequest, FrameResult, LightTransition } from './projection';
 
+type Sample = { light: Light; transition?: LightTransition };
+
 // Keep at most one frame in flight. A slow device draws the latest pose
 // instead of playing back missed frames or delaying a second cat tap.
 export function createBreeze(
   canvas: HTMLCanvasElement,
   present: (light: Light, rendered: boolean, shade?: number[]) => void,
-  onGust: () => boolean
+  onGust: () => boolean,
+  prepare?: () => Sample | undefined
 ) {
   const context = canvas.getContext('2d');
   let unavailable =
@@ -95,7 +98,7 @@ export function createBreeze(
   }
 
   let started = 0;
-  function draw() {
+  function draw(preview?: Sample) {
     if (!pixels || !worker || document.hidden) return;
     started = performance.now();
     let time = gust ? ((started - gust.start) * gust.speed) / 1000 : 0;
@@ -108,12 +111,13 @@ export function createBreeze(
           : 10000 + Math.random() * 16000
       );
     }
-    const light = requested === sent ? undefined : requested;
-    sent = requested;
+    const target = preview?.light ?? requested;
+    const light = target === sent ? undefined : target;
+    sent = target;
     const request: FrameRequest = {
       pixels,
       light,
-      transition,
+      transition: preview ? preview.transition : transition,
       time,
       power: gust?.power ?? 1,
       phase: gust?.phase ?? 0,
@@ -128,6 +132,17 @@ export function createBreeze(
 
   function start() {
     const active = new Worker(new URL('./breeze.worker.ts', import.meta.url));
+    // Reuse the frame buffer for offscreen samples only while idle.
+    // Keep the displayed light separate from the worker's cached light.
+    let warming: Light | undefined;
+    function warm() {
+      if (!moving || document.hidden) return;
+      const sample = prepare?.();
+      if (sample) {
+        warming = requested;
+        draw(sample);
+      }
+    }
     worker = active;
     active.onmessage = ({ data }: MessageEvent<FrameResult | null>) => {
       if (worker !== active) return;
@@ -138,6 +153,14 @@ export function createBreeze(
         draw();
         return;
       }
+      if (warming) {
+        const changed = warming !== requested;
+        warming = undefined;
+        if (changed || gust) draw();
+        else warm();
+        return;
+      }
+      const first = !hasFrame;
       context.putImageData(pixels, 0, 0);
       hasFrame = true;
       present(sent, true, data.shade);
@@ -151,6 +174,7 @@ export function createBreeze(
           draw,
           Math.max(0, 1000 / 30 - (performance.now() - started))
         );
+      else if (first) warm();
     };
     active.onerror = active.onmessageerror = () => {
       if (worker === active) fallback();

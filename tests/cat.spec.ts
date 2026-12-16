@@ -132,6 +132,30 @@ async function switchAt(page: Page, time: string) {
   await page.getByRole('button', { name: 'Night lighting' }).click();
 }
 
+function cropY(page: Page) {
+  return page
+    .locator('main')
+    .evaluate((node) => parseFloat(node.style.getPropertyValue('--crop-y')));
+}
+
+test('the light responds early and settles after 1.6 seconds', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await switchAt(page, '12:30:00');
+  // The full day-to-night crop runs from 15% to 50%.
+  await page.clock.fastForward(160);
+  await expect.poll(() => cropY(page)).toBeCloseTo(18.815, 2);
+  await page.clock.fastForward(320);
+  await expect(
+    page.getByRole('button', { name: 'Night lighting' })
+  ).toHaveAttribute('data-switch', '');
+  await page.clock.fastForward(960);
+  await expect.poll(() => cropY(page)).toBeCloseTo(49.335, 2);
+  await page.clock.fastForward(160);
+  await expect.poll(() => cropY(page)).toBe(50);
+});
+
 for (const { width, height, patch, minimum, besideBio, contact } of [
   {
     width: 430,
@@ -155,9 +179,9 @@ for (const { width, height, patch, minimum, besideBio, contact } of [
   }) => {
     await page.setViewportSize({ width, height });
     await switchAt(page, '12:30:00');
-    await page.clock.fastForward(800);
-    // The worker may still be presenting an earlier frame.
-    await expect(page.locator('main')).toHaveCSS('--crop-y', '32.5%');
+    // With the earlier start, the 50% blend falls just before 645 ms.
+    await page.clock.fastForward(645);
+    await expect.poll(() => cropY(page)).toBeCloseTo(32.5, 2);
     expect((await wallPatch(page, [...patch])).deviation).toBeGreaterThan(
       minimum
     );
@@ -171,6 +195,47 @@ for (const { width, height, patch, minimum, besideBio, contact } of [
     expect(link.deviation).toBeLessThan(1);
   });
 }
+
+test('a first tap takes priority over offscreen twilight frames', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const noon = new Date('2026-12-13T12:30:00+08:00');
+  await page.clock.install({ time: new Date(+noon - 1000) });
+  await page.clock.pauseAt(noon);
+  await page.addInitScript(() => {
+    // Hold each masked frame until released. An unnecessary second sample
+    // would stall the tap, and presenting a sample would flash the wall.
+    Worker.prototype.postMessage = new Proxy(Worker.prototype.postMessage, {
+      apply(send, worker, args) {
+        if (!args[0]?.transition?.text)
+          return Reflect.apply(send, worker, args);
+        const room = document.querySelector('main');
+        if (!room) throw Error('Missing room');
+        room.dataset.preparing = '';
+        window.addEventListener(
+          'release-sample',
+          () => Reflect.apply(send, worker, args),
+          { once: true }
+        );
+        new MutationObserver(() => {
+          if (parseFloat(room.style.getPropertyValue('--crop-y')) > 20)
+            room.dataset.flashed = '';
+        }).observe(room, { attributeFilter: ['style'] });
+      },
+    });
+  });
+  await page.goto('/');
+  const room = page.locator('main');
+  await expect(room).toHaveAttribute('data-preparing', '');
+  await expect(room).toHaveCSS('--crop-y', '15%');
+  await page.getByRole('button', { name: 'Night lighting' }).click();
+  await page.clock.fastForward(200);
+  await page.evaluate(() => window.dispatchEvent(new Event('release-sample')));
+  await expect(room).not.toHaveCSS('--crop-y', '15%');
+  await expect(room).toHaveAttribute('data-rendered', '');
+  await expect(room).not.toHaveAttribute('data-flashed', '');
+});
 
 test('a tap just before dawn avoids a flash above the name', async ({
   page,
@@ -208,15 +273,11 @@ test('the foliage stays continuous through the ink switch and a reversed tap', a
       for (let i = 1; i < data.length; i += 4) total += data[i];
       return total / (data.length / 4);
     });
-  const crop = () =>
-    room.evaluate((node) =>
-      parseFloat(node.style.getPropertyValue('--crop-y'))
-    );
   await cat.click();
   await page.clock.runFor(400);
   await page.setViewportSize({ width: 430, height: 932 });
-  await page.clock.runFor(384);
-  await expect.poll(crop).toBeGreaterThan(31);
+  await page.clock.runFor(224);
+  await expect.poll(() => cropY(page)).toBeGreaterThan(31);
   await expect(room).not.toHaveAttribute('data-dark', '');
   const day = await foliage();
   await page.clock.runFor(48);
@@ -225,7 +286,7 @@ test('the foliage stays continuous through the ink switch and a reversed tap', a
   expect(Math.abs(day - night)).toBeLessThan(15);
   await cat.click();
   await page.clock.runFor(1000);
-  await expect.poll(crop).toBe(15);
+  await expect.poll(() => cropY(page)).toBe(15);
   await expect(room).not.toHaveAttribute('data-dark', '');
   await expect(cat).toHaveAttribute('aria-pressed', 'false');
 });

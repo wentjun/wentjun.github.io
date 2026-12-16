@@ -23,6 +23,24 @@ import { measureTextPatches } from './text-mask';
 
 const twilightRange = 0.36;
 
+// Start changing the light immediately and ease to rest.
+function switchBlend(t: number) {
+  return t + t * t * (1 - t);
+}
+
+// The ink changes at a different blend for each starting light. Invert the
+// same curve once per switch to time the blink within a millisecond.
+function switchTime(fraction: number) {
+  let low = 0;
+  let high = 1;
+  for (let i = 0; i < 12; i++) {
+    const mid = (low + high) / 2;
+    if (switchBlend(mid) < fraction) low = mid;
+    else high = mid;
+  }
+  return (low + high) / 2;
+}
+
 // Map the text into the canvas's object-fit: cover crop. Only the vertical
 // position changes with the light, so layout reads can stay off the frame loop.
 function readingArea(
@@ -85,12 +103,22 @@ export function attachRoom(
   const motion = createCatMotion(cat, reduced, restGaze);
   const contact = createCatContact(cat, motion, signal);
   const illuminate = createCatLight(cat);
+  // Warm the renderer near the ink change using the current room's text masks.
+  const samples = [0.4, 0.6];
   const breeze = createBreeze(
     canvas,
     present,
     process.env.NODE_ENV === 'development'
       ? () => room.hasAttribute('data-skip-ears') || motion.breeze()
-      : motion.breeze
+      : motion.breeze,
+    () => {
+      if (animation) return;
+      const fraction = samples.shift();
+      if (fraction === undefined) return;
+      const opposite = lightingAt(natural.sun < 0.5 ? 750 : 0);
+      const light = blend(natural, opposite, fraction);
+      return { light, transition: transitionAt(light.sun) };
+    }
   );
   let fixedMinute: number | null = null;
   let duskBlink = 0;
@@ -195,15 +223,14 @@ export function attachRoom(
     const duration = 1600 * Math.abs(end - at);
     if (from.sun < 0.5 !== dark) {
       const fraction = (0.5 - from.sun) / (target.sun - from.sun);
-      const midpoint = 0.5 - Math.sin(Math.asin(1 - 2 * fraction) / 3);
       duskBlink = window.setTimeout(
         motion.flash,
-        Math.max(0, duration * midpoint - 170)
+        Math.max(0, duration * switchTime(fraction) - 170)
       );
     }
     function tick(now: number) {
-      const t = Math.min(1, (now - start) / duration);
-      const eased = soft(t);
+      const t = Math.max(0, Math.min(1, (now - start) / duration));
+      const eased = switchBlend(t);
       progress = at + (end - at) * eased;
       const frame = blend(from, target, eased);
       paint(frame, t < 1 ? transitionAt(frame.sun) : undefined);
