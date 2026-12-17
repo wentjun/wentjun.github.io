@@ -135,7 +135,7 @@ On both pages, the document background and browser theme share a solid tint from
 | Name, bio and resting links | Warm black `#100f0e`      | Cool white `#f1f2f0` |
 | Write to me                 | Brick red `#88220f`       | Peach `#ffbc8b`      |
 
-Near twilight the text moves toward black or white to preserve contrast. On homepages up to 700px wide and 700px tall, the wall dims by up to 13% while the text is light. This fades out before the text changes color. The cat stays near-black with amber eyes and a fine light edge at night. Check actual frames at the [compact twilight sample times](README.md#quality-checks).
+Near twilight the text moves toward black or white to preserve contrast. On homepages up to 700px wide and 700px tall, the wall dims by up to 13% while the text is light. Crossing that size boundary eases the shade over 250ms. When text reflows into the bright upper wall, use the measured name and bio positions to raise the dimming limit to 26%. The two adjustments never stack. Release the extra shade as the wall reaches the neutral midpoint. The cat stays near-black with amber eyes and a fine light edge at night. Check actual frames at the [compact twilight sample times](README.md#quality-checks).
 
 ## Name and introduction
 
@@ -154,6 +154,7 @@ Links rest as plain text. Hover and keyboard focus bring in an underline and swa
 ## Interaction and motion
 
 - A click, tap or keyboard activation on the cat switches lighting. Its accessible name stays “Night lighting” and its pressed state indicates night. A gentle stroke can prompt a blink. The next tap still works.
+- When Singapore time catches up with a manual choice, ease into the local light over 1.6 seconds with the same text color. A tap that reverses the clock before the text changes should move directly toward the requested light.
 - During the switch, ease the wall behind each bio line and footer link through a common midtone as the ink changes. Let more shadow show through the larger letters of the name. Fade the correction softly into the uncovered wall so the leaves remain visible without outlining the words. Keep the broader fade at twilight and when the name wraps. Measure the text again after a resize. The resting wall and the travel atlas continue to follow the Singapore light schedule.
 - Reduced motion keeps the switch available and leaves the room still. The fallback image can follow the switch if the worker is unavailable. With JavaScript disabled the introduction, skip link and five destinations remain available.
 - Skip to links focuses the navigation in place. Browser Back restores the selected light for that visit. After a keyboard trip to Whereabouts, focus returns to Whereabouts and the next keyboard stop is Write to me. A pointer visit does not request that focus. The home link on the map carries the lighting choice into a new entry without requesting focus on Whereabouts.

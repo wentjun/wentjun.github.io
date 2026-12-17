@@ -7,7 +7,12 @@ type Sample = { light: Light; transition?: LightTransition };
 // instead of playing back missed frames or delaying a second cat tap.
 export function createBreeze(
   canvas: HTMLCanvasElement,
-  present: (light: Light, rendered: boolean, shade?: number[]) => void,
+  present: (
+    light: Light,
+    rendered: boolean,
+    shade?: number[],
+    transition?: LightTransition
+  ) => void,
   onGust: () => boolean,
   prepare?: () => Sample | undefined
 ) {
@@ -21,6 +26,7 @@ export function createBreeze(
   let requested: Light;
   let transition: LightTransition | undefined;
   let sent: Light | undefined;
+  let sentTransition: LightTransition | undefined;
   let moving = false;
   let timer = 0;
   let hasFrame = false;
@@ -57,7 +63,7 @@ export function createBreeze(
   function fallback() {
     unavailable = true;
     stop();
-    present(requested, false);
+    present(requested, false, undefined, transition);
   }
 
   let opening = true;
@@ -114,10 +120,11 @@ export function createBreeze(
     const target = preview?.light ?? requested;
     const light = target === sent ? undefined : target;
     sent = target;
+    sentTransition = preview ? preview.transition : transition;
     const request: FrameRequest = {
       pixels,
       light,
-      transition: preview ? preview.transition : transition,
+      transition: sentTransition,
       time,
       power: gust?.power ?? 1,
       phase: gust?.phase ?? 0,
@@ -163,7 +170,7 @@ export function createBreeze(
       const first = !hasFrame;
       context.putImageData(pixels, 0, 0);
       hasFrame = true;
-      present(sent, true, data.shade);
+      present(sent, true, data.shade, sentTransition);
       if (gust?.respond) {
         const time = ((started - gust.start) * gust.speed) / 1000;
         if (time > 2.18 && time < 3.35 && onGust()) gust.respond = false;
@@ -184,7 +191,7 @@ export function createBreeze(
   function paint(light: Light, animate: boolean, region?: LightTransition) {
     requested = light;
     transition = region;
-    if (unavailable) return present(light, false);
+    if (unavailable) return present(light, false, undefined, region);
     if (worker && moving !== animate) stop();
     moving = animate;
     if (!worker) {

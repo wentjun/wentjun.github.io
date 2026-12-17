@@ -136,7 +136,12 @@ export function attachRoom(
 
   // Apply ink and crop with the corresponding frame, even if the worker
   // is a frame behind during a reversal. The still doubles as fallback.
-  function present(frame: Light, rendered: boolean, shade?: number[]) {
+  function present(
+    frame: Light,
+    rendered: boolean,
+    shade?: number[],
+    transition?: LightTransition
+  ) {
     illuminate(frame, shade);
     const { sun } = frame;
     const dark = sun < 0.5;
@@ -144,6 +149,12 @@ export function attachRoom(
     room.toggleAttribute('data-dark', dark);
     room.toggleAttribute('data-rendered', rendered);
     room.style.setProperty('--sun', String(sun));
+    // The renderer already steers the wall to neutral during an ink change.
+    // Release the extra shade in step with that exact frame, including reversals.
+    const remaining = transition
+      ? soft(Math.abs(sun - 0.5) / Math.min(0.18, transition.range))
+      : 1;
+    room.style.setProperty('--resting-light', String(remaining));
     room.style.setProperty('--dusk', `${contrast(frame) * 100}%`);
     room.style.setProperty('--crop-y', `${50 - 35 * sun}%`);
     if (!rendered) {
@@ -167,12 +178,30 @@ export function attachRoom(
   }
 
   let area: ReturnType<typeof readingArea>;
+  const content = room.querySelector('h1')?.parentElement;
+  const bio = room.querySelector('p');
   const resize = new ResizeObserver(() => {
     area = undefined;
+    if (!content || !bio) return;
+    const wall = canvas.getBoundingClientRect();
+    if (!wall.height) return;
+    // Reflow can lift the name or first paragraph into the window light.
+    // Measure against the whole wall, including content below the fold.
+    const top = (el: Element) =>
+      (el.getBoundingClientRect().top - wall.top) / wall.height;
+    // Smaller type needs more contrast. Let the heading determine the
+    // correction once the paragraph has grown well past 24 CSS pixels.
+    const smallType =
+      1 - soft((parseFloat(getComputedStyle(bio).fontSize) - 24) / 4);
+    const exposure = Math.max(
+      soft((0.14 - top(content)) / 0.07),
+      smallType * soft((0.315 - top(bio)) / 0.02)
+    );
+    room.style.setProperty('--exposure', String(exposure));
   });
   resize.observe(canvas);
-  const content = room.querySelector('h1')?.parentElement;
   if (content) resize.observe(content);
+  if (bio) resize.observe(bio);
   const footer = room.querySelector('footer');
   if (footer) resize.observe(footer);
 

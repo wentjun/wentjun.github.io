@@ -91,7 +91,55 @@ test('short phones shade both wall layers only during twilight', async ({
     expect(await brightness()).toEqual([expected, expected]);
   }
   await page.setViewportSize({ width: 1440, height: 900 });
-  expect(await brightness()).toEqual(['none', 'none']);
+  expect(await brightness()).toEqual(['brightness(1)', 'brightness(1)']);
+});
+
+test('twilight shade follows the text when it reflows up the wall', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date('2026-12-17T19:03:00+08:00'));
+  await page.goto('/');
+  const wall = page.locator('main canvas');
+  await expect(wall).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(wall).toHaveCSS('filter', 'brightness(1)');
+  const enlarged = await page.addStyleTag({
+    content: 'html { font-size: 200% }',
+  });
+  await expect(wall).toHaveCSS('filter', 'brightness(0.74)');
+  await enlarged.evaluate((el) => el.parentNode?.removeChild(el));
+  await expect(wall).toHaveCSS('filter', 'brightness(1)');
+});
+
+test('crossing 700px eases the shade unless motion is reduced', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.clock.setFixedTime(new Date('2026-12-17T06:20:00+08:00'));
+  await page.goto('/');
+  const room = page.locator('main');
+  const wall = room.locator('canvas');
+  await expect(wall).toHaveCSS('filter', 'brightness(0.87)');
+  // Sample the effective filter because engines expose transitions of
+  // registered custom properties differently through getAnimations().
+  await wall.evaluate((el) => {
+    const sample = () => {
+      const filter = getComputedStyle(el).filter;
+      if (filter === 'brightness(1)') return;
+      if (filter !== 'brightness(0.87)') el.setAttribute('data-fading', '');
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
+  await page.setViewportSize({ width: 390, height: 701 });
+  await expect(wall).toHaveCSS('filter', 'brightness(1)');
+  await expect(wall).toHaveAttribute('data-fading', '');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(wall).toHaveCSS('transition-duration', '0s');
+  await page.setViewportSize({ width: 390, height: 700 });
+  await expect(wall).toHaveCSS('filter', 'brightness(0.87)');
 });
 
 test('changing the light preserves the name, both paragraphs and all five targets', async ({
