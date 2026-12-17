@@ -133,6 +133,7 @@ export function attachRoom(
     setEdgeColor(room, frame);
     room.toggleAttribute('data-dark', dark);
     room.toggleAttribute('data-rendered', rendered);
+    room.style.setProperty('--sun', String(sun));
     room.style.setProperty('--dusk', `${contrast(frame) * 100}%`);
     room.style.setProperty('--crop-y', `${50 - 35 * sun}%`);
     if (!rendered) {

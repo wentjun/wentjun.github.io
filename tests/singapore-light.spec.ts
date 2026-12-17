@@ -41,6 +41,7 @@ test('the first paint and hydrated room agree across both twilights', () => {
     );
     const { sun } = lightingAt(minute);
     expect(dark).toBe(sun < 0.5);
+    expect(Number(properties.get('--sun'))).toBeCloseTo(sun);
     expect(properties.get('--still')).toBe(stillAt(minute, dark));
     expect(parseFloat(properties.get('--crop-y') ?? '')).toBeCloseTo(
       50 - 35 * sun

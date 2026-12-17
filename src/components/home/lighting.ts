@@ -197,6 +197,7 @@ export const initialLighting = `(() => {
   const times = sun<.5 ? ${JSON.stringify(nightStills)} : ${JSON.stringify(dayStills)};
   const nearest = times.reduce((a,b)=>Math.abs(minute-a)<=Math.abs(minute-b)?a:b);
   room.style.setProperty('--still','url("/room/stills/'+nearest%1440+'.webp")');
+  room.style.setProperty('--sun',String(sun));
   room.style.setProperty('--crop-y',(50-35*sun)+'%');
   room.style.setProperty('--dusk',Math.abs(sun-.5)<.32?'100%':'0%');
   // Keep the exported root and meta attributes intact for hydration.

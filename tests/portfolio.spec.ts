@@ -64,6 +64,36 @@ test('the still follows the lighting switch when canvas rendering is unavailable
   expect(await wall()).toContain('/room/stills/750.webp');
 });
 
+test('short phones shade both wall layers only during twilight', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 480 });
+  const brightness = () =>
+    page.locator('main').evaluate((room) => {
+      const canvas = room.querySelector('canvas');
+      if (!canvas) throw new Error('Missing room canvas');
+      return [
+        getComputedStyle(room, '::before').filter,
+        getComputedStyle(canvas).filter,
+      ];
+    });
+  for (const [time, expected] of [
+    ['06:20', 'brightness(0.87)'],
+    ['06:42', 'brightness(1)'],
+    ['12:30', 'none'],
+    ['19:03', 'brightness(1)'],
+    ['19:10', 'brightness(0.87)'],
+  ]) {
+    await page.clock.setFixedTime(new Date(`2026-12-17T${time}:00+08:00`));
+    await page.goto('/');
+    await expect(page.locator('main')).toHaveAttribute('data-rendered', '');
+    expect(await brightness()).toEqual([expected, expected]);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  expect(await brightness()).toEqual(['none', 'none']);
+});
+
 test('changing the light preserves the name, both paragraphs and all five targets', async ({
   page,
 }) => {
