@@ -81,8 +81,12 @@
   visibility: visible;
   opacity: 1;
 }
-/* Only the viewport contribution animates on resize. The clock and cat
-   still control the light frame by frame, without a second easing curve. */
+/* Resize shading is independent of the clock and cat's frame timing. */
+@property --exposure {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
 @property --compact-shade {
   syntax: "<number>";
   inherits: false;
@@ -512,6 +516,9 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .room[data-releasing-shade] {
+    transition: --exposure 250ms ease-in-out;
+  }
   .room::before,
   .room::after,
   .light {

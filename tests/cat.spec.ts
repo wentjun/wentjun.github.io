@@ -378,6 +378,42 @@ test('a first tap takes priority over offscreen twilight frames', async ({
   await expect(room).not.toHaveAttribute('data-flashed', '');
 });
 
+test('a sunset tap eases the enlarged-text shade through the ink change', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const start = new Date('2026-12-17T19:02:30+08:00');
+  await page.clock.install({ time: new Date(+start - 1000) });
+  await page.clock.pauseAt(start);
+  await page.goto('/');
+  await page.addStyleTag({ content: 'html { font-size: 200% }' });
+  const wall = page.locator('main[data-rendered] canvas');
+  await expect(wall).toHaveCSS('filter', 'brightness(0.74)');
+  const cat = page.getByRole('button', { name: 'Night lighting' });
+  const brightness = () =>
+    wall.evaluate((el) =>
+      Number(getComputedStyle(el).filter.match(/[\d.]+/)?.[0] ?? 1)
+    );
+  await cat.click();
+  await expect(cat).toHaveAttribute('aria-pressed', 'false');
+  await page.clock.fastForward(16);
+  await expect.poll(brightness).toBeGreaterThan(0.74);
+  expect(await brightness()).toBeLessThan(0.77);
+  await page.clock.fastForward(84);
+  await expect.poll(brightness).toBeGreaterThan(0.8);
+  expect(await brightness()).toBeLessThan(0.95);
+  await page.clock.fastForward(124);
+  await expect(page.locator('main')).not.toHaveAttribute('data-dark', '');
+  await page.clock.fastForward(1376);
+  await expect.poll(() => cropY(page)).toBe(15);
+  await cat.click();
+  await page.clock.fastForward(1500);
+  await expect.poll(brightness).toBeLessThan(0.95);
+  expect(await brightness()).toBeGreaterThan(0.77);
+  await page.clock.fastForward(100);
+  await expect(wall).toHaveCSS('filter', 'brightness(0.74)');
+});
+
 test('a tap just before dawn avoids a flash above the name', async ({
   page,
 }) => {

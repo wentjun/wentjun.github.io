@@ -178,11 +178,14 @@ export function attachRoom(
   }
 
   let area: ReturnType<typeof readingArea>;
+  let exposure = 0;
   const content = room.querySelector('h1')?.parentElement;
   const bio = room.querySelector('p');
+  const footer = room.querySelector('footer');
   const resize = new ResizeObserver(() => {
     area = undefined;
-    if (!content || !bio) return;
+    // Only the homepage has a separate footer and reflow shading.
+    if (!content || !bio || footer?.parentElement !== room) return;
     const wall = canvas.getBoundingClientRect();
     if (!wall.height) return;
     // Reflow can lift the name or first paragraph into the window light.
@@ -193,16 +196,22 @@ export function attachRoom(
     // correction once the paragraph has grown well past 24 CSS pixels.
     const smallType =
       1 - soft((parseFloat(getComputedStyle(bio).fontSize) - 24) / 4);
-    const exposure = Math.max(
+    const next = Math.max(
       soft((0.14 - top(content)) / 0.07),
       smallType * soft((0.315 - top(bio)) / 0.02)
     );
+    if (next === exposure) return;
+    // Protect newly exposed lines immediately. Only ease the shade away.
+    const current = Number(
+      getComputedStyle(room).getPropertyValue('--exposure')
+    );
+    room.toggleAttribute('data-releasing-shade', next < current);
+    exposure = next;
     room.style.setProperty('--exposure', String(exposure));
   });
   resize.observe(canvas);
   if (content) resize.observe(content);
   if (bio) resize.observe(bio);
-  const footer = room.querySelector('footer');
   if (footer) resize.observe(footer);
 
   function transitionAt(sun: number, release = 0): LightTransition | undefined {
@@ -294,21 +303,36 @@ export function attachRoom(
     const midpoint = clockChange ? 0.5 : 0.2;
     const neutral =
       clockChange || (interrupted && crossing) ? { ...from, sun: 0.5 } : null;
+    let inkTime = 0;
+    let blinkAt = 0;
     if (crossing) {
-      const when = neutral
+      inkTime = neutral
         ? midpoint
         : switchTime((0.5 - from.sun) / (target.sun - from.sun));
+      // At twilight the ink can switch in the first or last frame. Give
+      // enlarged text 200ms of a full tap to shed or regain its shade.
+      blinkAt =
+        !neutral && night && exposure > 0
+          ? Math.max(0.125, Math.min(0.875, inkTime))
+          : inkTime;
       duskBlink = window.setTimeout(
         motion.flash,
-        Math.max(0, duration * when - 170)
+        Math.max(0, duration * blinkAt - 170)
       );
     }
     function tick(now: number) {
       const t = Math.max(0, Math.min(1, (now - start) / duration));
-      // The clock can land arbitrarily close to the ink threshold. Give
-      // each side half the time regardless of how little sun it spans.
-      const eased = neutral ? t : handoff ? soft(t) : switchBlend(t);
-      progress = at + (end - at) * eased;
+      // Stretch just the short side of the switch. Keep elapsed progress
+      // for a second tap so it can undo the shade over the same interval.
+      let time = t;
+      if (blinkAt !== inkTime) {
+        time =
+          t < blinkAt
+            ? (t / blinkAt) * inkTime
+            : inkTime + ((t - blinkAt) / (1 - blinkAt)) * (1 - inkTime);
+      }
+      const eased = neutral ? t : handoff ? soft(t) : switchBlend(time);
+      progress = at + (end - at) * (blinkAt === inkTime ? eased : t);
       let frame: Light;
       if (!neutral) frame = blend(from, target, eased);
       else if (t < midpoint) frame = blend(from, neutral, t / midpoint);

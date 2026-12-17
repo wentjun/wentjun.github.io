@@ -113,6 +113,45 @@ test('twilight shade follows the text when it reflows up the wall', async ({
   await expect(wall).toHaveCSS('filter', 'brightness(1)');
 });
 
+test('a line break adds shade immediately and eases its release', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 359, height: 568 });
+  await page.clock.setFixedTime(new Date('2026-12-17T19:03:00+08:00'));
+  await page.goto('/');
+  await page.addStyleTag({ content: 'html { font-size: 19px }' });
+  await page.evaluate(() => document.fonts.ready);
+  const wall = page.locator('main[data-rendered] canvas');
+  await expect(wall).toHaveCSS('filter', 'brightness(1)');
+  const resize = async (width: number) => {
+    await page.setViewportSize({ width, height: 568 });
+    return wall.evaluate(
+      (el) =>
+        new Promise<string>((resolve) => {
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => resolve(getComputedStyle(el).filter))
+          );
+        })
+    );
+  };
+  expect(await resize(358)).toBe('brightness(0.74)');
+  await wall.evaluate((el) => {
+    const sample = () => {
+      const filter = getComputedStyle(el).filter;
+      if (filter === 'brightness(1)') return;
+      if (filter !== 'brightness(0.74)') el.setAttribute('data-fading', '');
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
+  await resize(359);
+  await expect(wall).toHaveCSS('filter', 'brightness(1)');
+  await expect(wall).toHaveAttribute('data-fading', '');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await resize(358)).toBe('brightness(0.74)');
+  expect(await resize(359)).toBe('brightness(1)');
+});
+
 test('crossing 700px eases the shade unless motion is reduced', async ({
   page,
 }) => {
