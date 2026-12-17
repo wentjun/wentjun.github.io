@@ -135,7 +135,7 @@ On both pages, the document background and browser theme share a solid tint from
 | Name, bio and resting links | Warm black `#100f0e`      | Cool white `#f1f2f0` |
 | Write to me                 | Brick red `#88220f`       | Peach `#ffbc8b`      |
 
-Near twilight the text moves toward black or white to preserve contrast. The cat stays near-black with amber eyes and a fine light edge at night. Check actual frames when changing the wall or text. The [verification notes](README.md#quality-checks) list the compact twilight samples that still need attention.
+Near twilight the text moves toward black or white to preserve contrast. On homepages up to 700px wide and 700px tall, the wall dims by up to 13% while the text is light. This fades out before the text changes color. The cat stays near-black with amber eyes and a fine light edge at night. Check actual frames at the [compact twilight sample times](README.md#quality-checks).
 
 ## Name and introduction
 

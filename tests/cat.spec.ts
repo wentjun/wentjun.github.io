@@ -138,6 +138,89 @@ function cropY(page: Page) {
     .evaluate((node) => parseFloat(node.style.getPropertyValue('--crop-y')));
 }
 
+for (const [time, dark] of [
+  ['06:42:15', false],
+  ['19:02:15', true],
+] as const) {
+  test(`the clock eases into the ink change at ${time}`, async ({ page }) => {
+    const start = new Date(`2026-12-17T${time}+08:00`);
+    await page.setViewportSize({ width: 320, height: 480 });
+    await page.clock.install({ time: new Date(+start - 1000) });
+    await page.clock.pauseAt(start);
+    await page.goto('/');
+    const room = page.locator('main');
+    await expect(room).toHaveAttribute('data-rendered', '');
+    const patch: [number, number, number, number] = [320, 206, 260, 170];
+    const before = await wallPatch(page, patch);
+    const initial = await cropY(page);
+    await page.clock.fastForward(15000);
+    await page.clock.fastForward(80);
+    await expect.poll(() => cropY(page)).not.toBe(initial);
+    const early = await wallPatch(page, patch);
+    expect(Math.abs(early.mean - before.mean)).toBeLessThan(2);
+    await page.clock.fastForward(720);
+    await expect.poll(() => cropY(page)).toBeCloseTo(32.5, 3);
+    expect((await wallPatch(page, patch)).mean).toBeCloseTo(117, 0);
+    await page.clock.fastForward(800);
+    await expect
+      .poll(() => room.evaluate((el) => el.hasAttribute('data-dark')))
+      .toBe(dark);
+  });
+}
+
+test('a tap during sunset starts from the displayed wall', async ({ page }) => {
+  const start = new Date('2026-12-17T19:02:15+08:00');
+  await page.clock.install({ time: new Date(+start - 1000) });
+  await page.clock.pauseAt(start);
+  await page.goto('/');
+  await expect(page.locator('main')).toHaveAttribute('data-rendered', '');
+  const initial = await cropY(page);
+  await page.clock.fastForward(15000);
+  await page.clock.fastForward(160);
+  // Wait for the worker to display the frame the tap will interrupt.
+  await expect.poll(() => cropY(page)).not.toBe(initial);
+  const cat = page.getByRole('button', { name: 'Night lighting' });
+  await expect(cat).toHaveAttribute('aria-pressed', 'true');
+  const patch: [number, number, number, number] = [320, 206, 260, 170];
+  const first = await cropY(page);
+  const before = await wallPatch(page, patch);
+  await cat.click();
+  await page.clock.fastForward(32);
+  await expect.poll(() => cropY(page)).not.toBe(first);
+  const after = await wallPatch(page, patch);
+  expect(Math.abs(after.mean - before.mean)).toBeLessThan(4);
+  await page.clock.fastForward(1568);
+  await expect.poll(() => cropY(page)).toBe(15);
+  await expect(cat).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('workerless sunset fades the two twilight stills through neutral', async ({
+  page,
+}) => {
+  const start = new Date('2026-12-17T19:02:15+08:00');
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'OffscreenCanvas', { value: undefined });
+  });
+  await page.clock.install({ time: new Date(+start - 1000) });
+  await page.clock.pauseAt(start);
+  await page.goto('/');
+  const room = page.locator('main');
+  await expect(
+    page.getByRole('button', { name: 'Night lighting' })
+  ).toBeEnabled();
+  const opacity = () =>
+    room.evaluate((el) => Number(el.style.getPropertyValue('--still-opacity')));
+  await page.clock.fastForward(15000);
+  await page.clock.fastForward(80);
+  await expect(room).toHaveCSS('--still', /1142\.webp/);
+  expect(await opacity()).toBeCloseTo(0.9, 1);
+  await page.clock.fastForward(720);
+  expect(await opacity()).toBeCloseTo(0, 2);
+  await page.clock.fastForward(800);
+  await expect(room).toHaveCSS('--still', /1143\.webp/);
+  expect(await opacity()).toBe(1);
+});
+
 test('the light responds early and settles after 1.6 seconds', async ({
   page,
 }) => {

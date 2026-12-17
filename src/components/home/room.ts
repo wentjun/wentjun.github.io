@@ -100,6 +100,15 @@ export function attachRoom(
   let light = natural;
   let progress = 0;
   let animation = 0;
+  let departing: { minute: number; sun: number } | undefined;
+
+  // At a clock crossing, both ends are twilight. A manual switch instead
+  // pairs the local light with full daylight or night.
+  function endpoint(dark: boolean) {
+    if (dark === natural.sun < 0.5) return { minute, sun: natural.sun };
+    return departing ?? { minute: dark ? 0 : 750, sun: dark ? 0 : 1 };
+  }
+
   const motion = createCatMotion(cat, reduced, restGaze);
   const contact = createCatContact(cat, motion, signal);
   const illuminate = createCatLight(cat);
@@ -137,17 +146,13 @@ export function attachRoom(
     room.style.setProperty('--dusk', `${contrast(frame) * 100}%`);
     room.style.setProperty('--crop-y', `${50 - 35 * sun}%`);
     if (!rendered) {
-      // With no worker, dim the still through neutral grey at the ink
-      // switch. Only the natural scene and its opposite are ever fetched.
-      const local = dark === natural.sun < 0.5;
-      const distance = local ? Math.abs(natural.sun - 0.5) : 0.5;
+      // Fade the two corresponding stills through neutral grey.
+      const still = endpoint(dark);
+      const distance = Math.abs(still.sun - 0.5);
       const opacity = distance
         ? Math.min(1, Math.abs(sun - 0.5) / distance)
         : 1;
-      room.style.setProperty(
-        '--still',
-        stillAt(local ? minute : dark ? 0 : 750, dark)
-      );
+      room.style.setProperty('--still', stillAt(still.minute, dark));
       room.style.setProperty('--still-opacity', String(opacity));
     }
   }
@@ -165,10 +170,10 @@ export function attachRoom(
   function transitionAt(sun: number): LightTransition | undefined {
     // A switch from natural twilight may start very close to the ink
     // change. Taper back to the exact clock rendering at that endpoint.
-    const local = sun < 0.5 === natural.sun < 0.5;
-    const range = local
-      ? Math.min(twilightRange, Math.abs(natural.sun - 0.5))
-      : twilightRange;
+    const range = Math.min(
+      twilightRange,
+      Math.abs(endpoint(sun < 0.5).sun - 0.5)
+    );
     if (Math.abs(sun - 0.5) >= range) return;
     area ??= readingArea(room, canvas, natural.sun);
     if (!area) return;
@@ -193,6 +198,8 @@ export function attachRoom(
 
   function syncClock(instant = false) {
     if (document.hidden) return;
+    const previousMinute = minute;
+    const followingClock = light === natural;
     minute =
       process.env.NODE_ENV === 'development' && fixedMinute !== null
         ? fixedMinute
@@ -210,31 +217,61 @@ export function attachRoom(
     }
     cancelAnimationFrame(animation);
     animation = 0;
+    const interrupted = departing;
+    departing = undefined;
     clearTimeout(duskBlink);
     const end = Number(dark);
-    if (instant || reduced.matches || progress === end) {
+    if (instant || reduced.matches || (progress === end && !interrupted)) {
       progress = end;
       paint(target);
       return;
     }
-    const start = performance.now(),
-      from = light,
-      at = progress;
+    const start = performance.now();
+    const from = light;
+    // A tap during a clock change still has a full trip to day or night.
+    const at = interrupted ? 1 - end : progress;
     area = undefined;
     const duration = 1600 * Math.abs(end - at);
-    if (from.sun < 0.5 !== dark) {
-      const fraction = (0.5 - from.sun) / (target.sun - from.sun);
+    const crossing = from.sun < 0.5 !== dark;
+    const clockChange = followingClock && !override && crossing;
+    if (clockChange) {
+      departing = { minute: previousMinute, sun: from.sun };
+    } else if (interrupted && from.sun < 0.5 !== night) {
+      // The cat was tapped before the ink switched. Keep the outgoing
+      // twilight frame until the wall reaches neutral, then reveal the
+      // requested light without swapping stills at full opacity.
+      departing = interrupted;
+    }
+    const midpoint = clockChange ? 0.5 : 0.2;
+    // Stay on the dark side of the threshold for a dark-to-dark reversal.
+    const neutral =
+      clockChange || interrupted
+        ? { ...from, sun: dark && !crossing ? 0.5 - Number.EPSILON : 0.5 }
+        : null;
+    if (crossing) {
+      const when = neutral
+        ? midpoint
+        : switchTime((0.5 - from.sun) / (target.sun - from.sun));
       duskBlink = window.setTimeout(
         motion.flash,
-        Math.max(0, duration * switchTime(fraction) - 170)
+        Math.max(0, duration * when - 170)
       );
     }
     function tick(now: number) {
       const t = Math.max(0, Math.min(1, (now - start) / duration));
-      const eased = switchBlend(t);
+      // The clock can land arbitrarily close to the ink threshold. Give
+      // each side half the time regardless of how little sun it spans.
+      const eased = neutral ? t : switchBlend(t);
       progress = at + (end - at) * eased;
-      const frame = blend(from, target, eased);
+      let frame: Light;
+      if (!neutral) frame = blend(from, target, eased);
+      else if (t < midpoint) frame = blend(from, neutral, t / midpoint);
+      else {
+        if (interrupted) departing = undefined;
+        frame = blend(neutral, target, (t - midpoint) / (1 - midpoint));
+      }
       paint(frame, t < 1 ? transitionAt(frame.sun) : undefined);
+      if (t === 1) departing = undefined;
       animation = t < 1 ? requestAnimationFrame(tick) : 0;
     }
     animation = requestAnimationFrame(tick);

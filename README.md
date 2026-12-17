@@ -58,8 +58,9 @@ For a production scan, run `pnpm build`, start `node scripts/serve-test-export.c
 The scanner runs axe in daylight and night lighting at four viewport sizes. It writes violations,
 incomplete checks and page errors to `test-results/a11y/axe-audit.json` by default.
 Review incomplete results manually. Axe cannot reliably measure text against the rendered wall.
-At 320 × 480, also check the heading at 19:03 and the bio at 06:20, 19:10 and 19:20 Singapore time.
-These twilight contrast cases remain open.
+At 320 × 480, check the heading at 19:03 and the bio at 06:20, 19:10 and 19:20 Singapore time.
+Keep the page open across 06:42 and 19:02 to check the automatic change in text color.
+The wall should ease through the switch even if the cat is tapped partway through.
 
 ## Production build
 
