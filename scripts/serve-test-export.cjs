@@ -43,7 +43,9 @@ createServer(async (request, response) => {
       );
       return;
     }
-    response.writeHead(404).end('Not found');
+    const missing = await readFile(resolve(root, '404.html'));
+    response.writeHead(404, { 'Content-Type': types['.html'] });
+    response.end(request.method === 'HEAD' ? undefined : missing);
   } catch {
     response.writeHead(400).end('Invalid request');
   }

@@ -103,7 +103,8 @@
   line-height: 1;
   margin-left: -0.038em;
 }
-.signature h1 {
+.signature h1,
+.signature .measure {
   display: inline;
   margin: 0;
   font-size: inherit;

@@ -1,3 +1,4 @@
+export const name = 'Wen Tjun';
 export const introduction = 'I’m a full-stack builder in Singapore,';
 export const experience =
   'helping scale one of South Korea’s most popular streaming services.';

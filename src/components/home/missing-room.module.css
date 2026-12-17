@@ -1,0 +1,61 @@
+/* Keep the cat last in reading order, with its paws on the final e. */
+div.greeting {
+  --tail-space: 0.15em;
+  display: grid;
+  margin: 0;
+  padding: 0;
+  font-size: min(14cqi, 25svh, 12rem);
+  overflow-wrap: anywhere;
+}
+
+.title,
+.perch {
+  grid-area: 1 / 1;
+  margin-left: -0.038em;
+  padding-inline-end: var(--tail-space);
+}
+
+.perch {
+  pointer-events: none;
+}
+
+/* Follow the final word even when text spacing wraps the heading. Hide
+   the entire measuring span, including its forced-colors text backdrop. */
+.perch [data-greeting] {
+  opacity: 0;
+  user-select: none;
+}
+
+.perch [data-greeting]::before {
+  content: attr(data-greeting);
+}
+
+.perch button:enabled {
+  pointer-events: auto;
+}
+
+@media (forced-colors: active) {
+  /* Chromium paints a text backdrop on the whole line, even for an
+     invisible span. Keep the real heading and control in system colors. */
+  .perch {
+    forced-color-adjust: none;
+  }
+  .perch button {
+    forced-color-adjust: auto;
+  }
+}
+
+.returnHome {
+  margin-top: clamp(1rem, 4svh, 3rem);
+}
+
+.returnHome a[href] {
+  --rest: var(--accent);
+  --over: var(--ink);
+  gap: 0.35em;
+  font-weight: 600;
+}
+
+.returnHome svg {
+  flex: none;
+}

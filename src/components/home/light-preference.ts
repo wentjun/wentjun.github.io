@@ -25,6 +25,21 @@ export function carryLight() {
   pending = currentLight();
 }
 
+// A static 404 can trigger a full document load even with a Next link.
+// Hand the override to the homepage's pre-paint script for this trip only.
+export function carryLightHome() {
+  carryLight();
+  if (!pending) return;
+  try {
+    sessionStorage.setItem(
+      'returnLight',
+      JSON.stringify({ ...pending, expires: Date.now() + 15000 })
+    );
+  } catch {
+    // Storage may be disabled. The link still works.
+  }
+}
+
 export function savedLight() {
   if (pending) {
     rememberLight(pending);

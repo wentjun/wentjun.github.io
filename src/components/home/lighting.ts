@@ -172,7 +172,21 @@ export const initialLighting = `(() => {
   const t = (minute-a[0])/(b[0]-a[0]);
   const f = t*t*(3-2*t);
   let sun = a[1]+(b[1]-a[1])*f;
-  const saved = document.defaultView?.history.state?.roomLight;
+  const view = document.defaultView;
+  if (view?.location.pathname === '/') {
+    try {
+      const value = view.sessionStorage.getItem('returnLight');
+      if (value) {
+        view.sessionStorage.removeItem('returnLight');
+        const { night, period, expires } = JSON.parse(value);
+        if (expires > Date.now() && typeof night === 'boolean' &&
+            typeof period === 'number' && !view.history.state?.roomLight) {
+          view.history.replaceState({ ...view.history.state, roomLight: { night, period } }, '');
+        }
+      }
+    } catch {}
+  }
+  const saved = view?.history.state?.roomLight;
   if (typeof saved?.night === 'boolean' && saved.night !== (sun < .5)
       && saved.period === Math.floor((local + (saved.night ? 0 : 720))/1440)) {
     minute = saved.night ? 0 : 750;
