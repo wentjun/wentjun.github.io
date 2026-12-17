@@ -26,12 +26,8 @@ for (const [width, height] of [
       start.y + start.height / 2
     );
     await expect(page.getByRole('status')).toContainText('Currently in');
-    for (const visit of travel.visits) {
-      const button = page.locator(`[data-visit="${visit.id}"] button`);
-      await button.evaluate((el: HTMLButtonElement) => el.click());
-      await expect(button).toHaveAttribute('aria-pressed', 'true');
-      await expect(page.getByRole('status')).toContainText(visit.city);
-      const issues = await map.evaluate((el) => {
+    const overlappingItems = () =>
+      map.evaluate((el) => {
         const header = document
           .querySelector('header')
           ?.getBoundingClientRect();
@@ -61,7 +57,21 @@ for (const [width, height] of [
           })
           .map((el) => el.dataset.placeId ?? 'cat');
       });
-      expect(issues, visit.id).toEqual([]);
+
+    for (const visit of travel.visits) {
+      const button = page.locator(`[data-visit="${visit.id}"] button`);
+      await button.evaluate((el: HTMLButtonElement) => el.click());
+      await expect(button).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.getByRole('status')).toContainText(visit.city);
+      // A wrapped title changes the map bounds on the next ResizeObserver
+      // delivery. Recheck the actual geometry while that update settles.
+      await expect
+        .poll(overlappingItems, {
+          message: visit.id,
+          intervals: [16, 32, 64],
+          timeout: 1000,
+        })
+        .toEqual([]);
     }
   });
 }

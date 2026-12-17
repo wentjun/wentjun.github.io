@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import travel from '../content/travel.json';
 
 const cat = (page: Page) => page.locator('[data-travelling-cat]');
 const visit = (page: Page, id: string) =>
@@ -12,10 +13,18 @@ test('history hover tracks the cursor without moving the map or selecting a city
   const map = page.getByRole('figure', { name: 'Map of places' });
   await expect(map.locator('button, [tabindex]')).toHaveCount(0);
   await expect(page.locator('[popover]')).toHaveCount(0);
-  const row = visit(page, 'guangzhou-2026-08');
+  // Hovering an offscreen visit scrolls the history, which selects a city.
+  // Use the two newest entries so this stays a pure hover as trips are added.
+  const [first, second] = [...travel.visits].sort((a, b) =>
+    b.month.localeCompare(a.month)
+  );
+  const row = visit(page, first.id);
+  const other = visit(page, second.id);
+  await expect(row).toBeInViewport({ ratio: 1 });
+  await expect(other).toBeInViewport({ ratio: 1 });
   const start = await map.locator('image').boundingBox();
   await row.hover();
-  await expect(row.getByText('Guangzhou')).toHaveCSS(
+  await expect(row.getByText(first.city, { exact: true })).toHaveCSS(
     'text-decoration-line',
     'underline'
   );
@@ -31,7 +40,6 @@ test('history hover tracks the cursor without moving the map or selecting a city
   expect(await map.locator('image').boundingBox()).toEqual(start);
   await row.click();
   await expect(row).toHaveAttribute('aria-pressed', 'true');
-  const other = visit(page, 'aewol-2026-05');
   await other.hover();
   expect(
     await row.evaluate((el) => getComputedStyle(el, '::before').width)
@@ -40,7 +48,7 @@ test('history hover tracks the cursor without moving the map or selecting a city
     await other.evaluate((el) => getComputedStyle(el, '::before').content)
   ).toBe('none');
   await expect(cat(page)).toBeVisible();
-  await expect(page.getByRole('status')).toContainText('Guangzhou');
+  await expect(page.getByRole('status')).toContainText(first.city);
 });
 
 test('the cat plays, naps and wakes without changing the location', async ({
