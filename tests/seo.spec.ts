@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 const canonicalUrl = 'https://wentjun.com/';
 const title = 'Wen Tjun: Full-stack builder';
 const description =
-  'I’m Wen Tjun, a full-stack builder in Singapore, helping scale one of South Korea’s most popular streaming services. These days, I’m exploring where AI belongs in everyday life.';
+  'I’m Wen Tjun, a full-stack builder in Singapore, helping scale one of South Korea’s most popular streaming services. I’m building towards a world where AI makes everyday life a little simpler, a little more beautiful.';
 const profileUrls = [
   'https://www.freecodecamp.org/news/author/wentjun/',
   'https://github.com/wentjun',

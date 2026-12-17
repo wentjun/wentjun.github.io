@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { Cat } from './cat';
 import { Contact } from './contact';
 import styles from './home.module.css';
-import { approach, experience, introduction } from './identity';
+import { approach, closing, experience, introduction } from './identity';
 import { InitialLighting, useThemeColor } from './initial-lighting';
 import { carryLight } from './light-preference';
 import { attachRoom } from './room';
@@ -96,7 +96,9 @@ export default function Home() {
             {introduction}{' '}
             <span className={styles.experience}>{experience}</span>
           </p>
-          <p>{approach}</p>
+          <p>
+            {approach} <span className={styles.closing}>{closing}</span>
+          </p>
         </div>
       </div>
       <footer className={styles.footer}>

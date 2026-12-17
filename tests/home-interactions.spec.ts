@@ -11,7 +11,7 @@ test('both bio paragraphs appear above the footer with room for contact', async 
   const experience =
     'helping scale one of South Korea’s most popular streaming services.';
   const approach =
-    'These days, I’m exploring where AI belongs in everyday life.';
+    'I’m building towards a world where AI makes everyday life a little simpler, a little more beautiful.';
   await expect(paragraphs).toHaveText([
     `I’m a full-stack builder in Singapore, ${experience}`,
     approach,
@@ -24,6 +24,11 @@ test('both bio paragraphs appear above the footer with room for contact', async 
   await page.evaluate(() => document.fonts.ready);
   for (const [width, height] of [
     [1440, 900],
+    [1920, 560],
+    [1920, 320],
+    [1280, 375],
+    [768, 1024],
+    [844, 390],
     [390, 844],
     [320, 480],
     [480, 320],
@@ -33,8 +38,10 @@ test('both bio paragraphs appear above the footer with room for contact', async 
       bottom: el.getBoundingClientRect().bottom,
       links: document.getElementById('links')?.getBoundingClientRect().top,
       width: document.documentElement.scrollWidth,
+      height: document.documentElement.scrollHeight,
     }));
     expect(bounds.width).toBe(width);
+    expect(bounds.height).toBe(height);
     expect(bounds.links).toBeGreaterThan(bounds.bottom);
     await expect(
       page.getByRole('link', { name: 'Write to me by email' })
@@ -42,7 +49,63 @@ test('both bio paragraphs appear above the footer with room for contact', async 
   }
 });
 
-test('short landscape scales smoothly with both footer rows in view', async ({
+test('the introduction sits just above centre with the footer at the bottom', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [
+    [390, 844],
+    [768, 1024],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const { centre, bottom } = await page.locator('main').evaluate((room) => {
+      const name = room.querySelector('h1')?.parentElement;
+      const bio = room.querySelector('p + p');
+      const nav = room.querySelector('nav');
+      if (!name || !bio || !nav) throw Error('Incomplete homepage');
+      const { top } = name.getBoundingClientRect();
+      const { bottom } = bio.getBoundingClientRect();
+      return {
+        centre: (top + bottom) / (2 * innerHeight),
+        bottom: nav.getBoundingClientRect().bottom,
+      };
+    });
+    expect(centre).toBeGreaterThan(0.45);
+    expect(centre).toBeLessThan(0.48);
+    expect(bottom).toBeCloseTo(height * 0.95, 1);
+  }
+});
+
+test('the closing phrase fits together on a third line on phones', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [353, 360, 375, 390, 412, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    const lines = await page
+      .locator('main p')
+      .last()
+      .evaluate((p) => {
+        const ending = p.lastElementChild;
+        if (!ending) throw Error('Missing closing phrase');
+        const range = document.createRange();
+        range.selectNodeContents(ending);
+        const line = parseFloat(getComputedStyle(p).lineHeight);
+        return {
+          count: Math.round(p.getBoundingClientRect().height / line),
+          end: Array.from(range.getClientRects(), (r) =>
+            Math.round((r.top - p.getBoundingClientRect().top) / line)
+          ),
+        };
+      });
+    expect(lines).toEqual({ count: 3, end: [2] });
+  }
+});
+
+test('short landscape scales smoothly with the footer in view', async ({
   page,
 }) => {
   await page.goto('/');
@@ -57,6 +120,9 @@ test('short landscape scales smoothly with both footer rows in view', async ({
   for (const [width, height, dx, dy] of [
     [480, 352, 0, 1],
     [576, 320, 1, 0],
+    [1280, 500, 0, 1],
+    [1440, 500, 0, 1],
+    [1920, 500, 0, 1],
   ]) {
     const before = await measure(width, height);
     const after = await measure(width + dx, height + dy);

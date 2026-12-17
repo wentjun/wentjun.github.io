@@ -18,7 +18,6 @@
   display: grid;
   align-items: center;
   grid-template-columns: minmax(0, 1fr);
-  /* The top space yields first when the footer needs extra rows. */
   grid-template-rows: minmax(0, 1fr) auto 1fr;
   padding-block: max(var(--edge), env(safe-area-inset-top))
     max(var(--edge), env(safe-area-inset-bottom));
@@ -27,6 +26,11 @@
   color: var(--ink);
   background: #62788f;
   font-optical-sizing: auto;
+}
+/* Leave more room below the bio. The footer's minimum height takes
+   precedence on short screens. The 404 room stays centred. */
+.room:has(> .footer) {
+  grid-template-rows: minmax(0, 1fr) auto 1.3fr;
 }
 .room[data-dark] {
   --wall-base: #121e2e;
@@ -490,6 +494,13 @@
     line-height: 1.38;
   }
 }
+/* On phones with room for the whole closing phrase, give it the last
+   line. Allow it to wrap again if the user increases text spacing. */
+@container (19rem <= width <= 24rem) {
+  .closing {
+    display: block;
+  }
+}
 @container (16rem < width <= 32rem) {
   .links {
     gap: 0.75rem 1.5rem;
@@ -519,6 +530,21 @@
     margin-inline-start: 0;
   }
 }
+@media (max-height: 500px) and (orientation: portrait) {
+  .room {
+    --footer-gap: 1.25rem;
+  }
+}
+@media (height > 500px) and (orientation: landscape) {
+  /* At 500px the landscape cap is 24svh (120px). Share additional
+     height between the name and the gaps until each reaches its limit. */
+  .room:has(> .footer) {
+    --extra: calc(100svh - 500px);
+    --height-limit: min(12rem, 120px + var(--extra) / 2);
+    --intro-gap: min(clamp(1.25rem, 2vw, 2.25rem), 0.75rem + var(--extra) / 4);
+    --footer-gap: min(clamp(2rem, 7svh, 5rem), 1rem + var(--extra) / 4);
+  }
+}
 @media (max-height: 500px) and (orientation: landscape) {
   /* Grow the name and spacing together as the two-row footer gains room. */
   .room {
@@ -530,9 +556,14 @@
   .intro {
     font-size: min(
       var(--intro-size),
-      max(1.125rem, 5svh + max(0px, 1.6vw - 0.5rem))
+      max(1.125rem, 5svh + max(0px, 1.6vw - 0.5rem)),
+      var(--bio-limit, 2rem)
     );
     line-height: 1.27;
+  }
+  /* In shallow desktop windows, reserve height for all five bio lines. */
+  .room:has(> .footer) {
+    --bio-limit: max(1.125rem, 6.6svh);
   }
   .links {
     row-gap: 0;

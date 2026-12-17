@@ -16,7 +16,9 @@ test.describe('static homepage', () => {
     const bio = page.locator('main p');
     await expect(bio).toHaveCount(2);
     await expect(bio.first()).toContainText('full-stack builder in Singapore');
-    await expect(bio.last()).toContainText('where AI belongs in everyday life');
+    await expect(bio.last()).toContainText(
+      'AI makes everyday life a little simpler, a little more beautiful.'
+    );
     await expect(
       page.getByRole('button', { name: 'Night lighting' })
     ).toBeDisabled();
@@ -68,7 +70,8 @@ test('short phones shade both wall layers only during twilight', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.setViewportSize({ width: 320, height: 480 });
+  // Keep the bio below the bright window to isolate the compact shade.
+  await page.setViewportSize({ width: 320, height: 568 });
   const brightness = () =>
     page.locator('main').evaluate((room) => {
       const canvas = room.querySelector('canvas');
@@ -90,8 +93,13 @@ test('short phones shade both wall layers only during twilight', async ({
     await expect(page.locator('main')).toHaveAttribute('data-rendered', '');
     expect(await brightness()).toEqual([expected, expected]);
   }
+  // At 19:10 the shorter screen also needs the stronger reflow shade.
+  await page.setViewportSize({ width: 320, height: 480 });
+  await expect
+    .poll(brightness)
+    .toEqual(['brightness(0.74)', 'brightness(0.74)']);
   await page.setViewportSize({ width: 1440, height: 900 });
-  expect(await brightness()).toEqual(['brightness(1)', 'brightness(1)']);
+  await expect.poll(brightness).toEqual(['brightness(1)', 'brightness(1)']);
 });
 
 test('twilight shade follows the text when it reflows up the wall', async ({
@@ -116,7 +124,10 @@ test('twilight shade follows the text when it reflows up the wall', async ({
 test('a line break adds shade immediately and eases its release', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 359, height: 568 });
+  // At a 19px root size the closing paragraph gains a fourth line at 392px.
+  const widthBeforeWrap = 393;
+  const height = 610;
+  await page.setViewportSize({ width: widthBeforeWrap, height });
   await page.clock.setFixedTime(new Date('2026-12-17T19:03:00+08:00'));
   await page.goto('/');
   await page.addStyleTag({ content: 'html { font-size: 19px }' });
@@ -124,7 +135,7 @@ test('a line break adds shade immediately and eases its release', async ({
   const wall = page.locator('main[data-rendered] canvas');
   await expect(wall).toHaveCSS('filter', 'brightness(1)');
   const resize = async (width: number) => {
-    await page.setViewportSize({ width, height: 568 });
+    await page.setViewportSize({ width, height });
     return wall.evaluate(
       (el) =>
         new Promise<string>((resolve) => {
@@ -134,7 +145,7 @@ test('a line break adds shade immediately and eases its release', async ({
         })
     );
   };
-  expect(await resize(358)).toBe('brightness(0.74)');
+  expect(await resize(widthBeforeWrap - 1)).toBe('brightness(0.74)');
   await wall.evaluate((el) => {
     const sample = () => {
       const filter = getComputedStyle(el).filter;
@@ -144,12 +155,12 @@ test('a line break adds shade immediately and eases its release', async ({
     };
     requestAnimationFrame(sample);
   });
-  await resize(359);
+  await resize(widthBeforeWrap);
   await expect(wall).toHaveCSS('filter', 'brightness(1)');
   await expect(wall).toHaveAttribute('data-fading', '');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  expect(await resize(358)).toBe('brightness(0.74)');
-  expect(await resize(359)).toBe('brightness(1)');
+  expect(await resize(widthBeforeWrap - 1)).toBe('brightness(0.74)');
+  expect(await resize(widthBeforeWrap)).toBe('brightness(1)');
 });
 
 test('crossing 700px eases the shade unless motion is reduced', async ({

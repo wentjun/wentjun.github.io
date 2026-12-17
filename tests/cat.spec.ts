@@ -297,11 +297,13 @@ test('the light responds early and settles after 1.6 seconds', async ({
   await expect.poll(() => cropY(page)).toBe(50);
 });
 
+// Follow the lifted perch in wall coordinates. At the midpoint the top
+// of the cat is near y=149 on the phone and y=127 on the desktop.
 for (const { width, height, patch, minimum, besideBio, contact } of [
   {
     width: 430,
     height: 775,
-    patch: [534, 139, 59, 33],
+    patch: [534, 120, 59, 33],
     minimum: 10,
     besideBio: [536, 247, 93, 59],
     contact: [556, 469, 52, 6],
@@ -309,7 +311,7 @@ for (const { width, height, patch, minimum, besideBio, contact } of [
   {
     width: 1440,
     height: 900,
-    patch: [414, 114, 48, 26],
+    patch: [414, 100, 48, 26],
     minimum: 5,
     besideBio: [506, 268, 253, 48],
     contact: [652, 445, 44, 6],
