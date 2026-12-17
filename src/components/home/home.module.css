@@ -226,6 +226,34 @@
   --rest: var(--accent);
   --over: var(--ink);
 }
+/* The wide crop of the 19:10 still stays bright until 19:22:30.
+   Keep the peach legible there, then release it with the canvas fade. */
+@property --still-dusk {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@media (width > 700px) {
+  .room[data-dark][style*="/room/stills/1150.webp"] {
+    .contact {
+      --rest: color-mix(
+        in srgb,
+        var(--action),
+        var(--contrast) max(var(--dusk), var(--still-dusk, 0%))
+      );
+    }
+    &:not([data-rendered]) .contact {
+      --still-dusk: 55%;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      &[data-rendered] .contact:not(:active) {
+        transition:
+          --link-hover 160ms ease-out,
+          --still-dusk 320ms ease-out;
+      }
+    }
+  }
+}
 .links a:is(:active, :focus-visible) {
   --link-hover: 100%;
 }
