@@ -50,6 +50,7 @@
 /* The still and canvas use the same cover crop. Keep the still behind
    the canvas until the worker has delivered its first complete frame. */
 .room::before,
+.room::after,
 .light {
   position: absolute;
   inset: 0;
@@ -64,6 +65,11 @@
     var(--wall-base) var(--still, url("/room/stills/750.webp")) 50%
     var(--crop-y) / cover no-repeat;
   opacity: var(--still-opacity, 1);
+}
+.room::after {
+  content: "";
+  background: var(--next-still, none) 50% var(--crop-y) / cover no-repeat;
+  opacity: var(--next-opacity, 0);
 }
 .light {
   object-fit: cover;
@@ -80,6 +86,7 @@
    ink changes at sun = 0.5. The still and moving wall share the same curve. */
 @media (max-width: 700px) and (max-height: 700px) {
   .room[data-dark]:has(> .footer)::before,
+  .room[data-dark]:has(> .footer)::after,
   .room[data-dark]:has(> .footer) > .light {
     --shade: clamp(
       0,
@@ -326,7 +333,8 @@
     background: Canvas;
     color-scheme: light dark;
   }
-  .room::before {
+  .room::before,
+  .room::after {
     content: none;
     background: none;
   }
@@ -422,7 +430,8 @@
   .light {
     object-position: 72% 0%;
   }
-  .room::before {
+  .room::before,
+  .room::after {
     background-position: 72% 0%;
   }
   .cat .head {

@@ -101,6 +101,7 @@ export function attachRoom(
   let progress = 0;
   let animation = 0;
   let departing: { minute: number; sun: number } | undefined;
+  let stillFade: number | undefined;
 
   // At a clock crossing, both ends are twilight. A manual switch instead
   // pairs the local light with full daylight or night.
@@ -146,8 +147,16 @@ export function attachRoom(
     room.style.setProperty('--dusk', `${contrast(frame) * 100}%`);
     room.style.setProperty('--crop-y', `${50 - 35 * sun}%`);
     if (!rendered) {
-      // Fade the two corresponding stills through neutral grey.
       const still = endpoint(dark);
+      // With unchanged ink, dissolve the next still over the visible one.
+      if (stillFade !== undefined) {
+        room.style.setProperty('--next-still', stillAt(still.minute, dark));
+        room.style.setProperty('--next-opacity', String(stillFade));
+        return;
+      }
+      room.style.removeProperty('--next-still');
+      room.style.removeProperty('--next-opacity');
+      // A change of ink needs a neutral wall at the midpoint.
       const distance = Math.abs(still.sun - 0.5);
       const opacity = distance
         ? Math.min(1, Math.abs(sun - 0.5) / distance)
@@ -167,14 +176,16 @@ export function attachRoom(
   const footer = room.querySelector('footer');
   if (footer) resize.observe(footer);
 
-  function transitionAt(sun: number): LightTransition | undefined {
+  function transitionAt(sun: number, release = 0): LightTransition | undefined {
     // A switch from natural twilight may start very close to the ink
     // change. Taper back to the exact clock rendering at that endpoint.
+    const distance = Math.abs(sun - 0.5);
     const range = Math.min(
       twilightRange,
-      Math.abs(endpoint(sun < 0.5).sun - 0.5)
+      Math.abs(endpoint(sun < 0.5).sun - 0.5),
+      release ? distance / release : twilightRange
     );
-    if (Math.abs(sun - 0.5) >= range) return;
+    if (distance >= range) return;
     area ??= readingArea(room, canvas, natural.sun);
     if (!area) return;
     const offset = area.overflowY * (0.5 - 0.35 * sun);
@@ -206,12 +217,14 @@ export function attachRoom(
         : singaporeMinute();
     natural = lightingAt(minute);
     const night = natural.sun < 0.5;
+    const hadOverride = override !== null;
     override = activeLight(override, night, fixedMinute !== null);
     const target = override ? lightingAt(override.night ? 0 : 750) : natural;
     const dark = target.sun < 0.5;
     const changed = cat.getAttribute('aria-pressed') !== String(dark);
     cat.setAttribute('aria-pressed', String(dark));
-    if (!changed && !instant) {
+    const handoff = hadOverride && !override && !changed;
+    if (!changed && !instant && !handoff) {
       if (!animation && override === null) paint(target);
       return;
     }
@@ -219,9 +232,14 @@ export function attachRoom(
     animation = 0;
     const interrupted = departing;
     departing = undefined;
+    stillFade = undefined;
     clearTimeout(duskBlink);
     const end = Number(dark);
-    if (instant || reduced.matches || (progress === end && !interrupted)) {
+    if (
+      instant ||
+      reduced.matches ||
+      (progress === end && !interrupted && !handoff)
+    ) {
       progress = end;
       paint(target);
       return;
@@ -231,23 +249,22 @@ export function attachRoom(
     // A tap during a clock change still has a full trip to day or night.
     const at = interrupted ? 1 - end : progress;
     area = undefined;
-    const duration = 1600 * Math.abs(end - at);
+    const duration = 1600 * (handoff ? 1 : Math.abs(end - at));
     const crossing = from.sun < 0.5 !== dark;
     const clockChange = followingClock && !override && crossing;
     if (clockChange) {
       departing = { minute: previousMinute, sun: from.sun };
-    } else if (interrupted && from.sun < 0.5 !== night) {
-      // The cat was tapped before the ink switched. Keep the outgoing
-      // twilight frame until the wall reaches neutral, then reveal the
-      // requested light without swapping stills at full opacity.
-      departing = interrupted;
     }
+    const direct = !crossing && (handoff || !!interrupted);
+    // If a tap turns the light back before the ink changes, start with
+    // the current wall correction and ease it out as the light moves away.
+    const releaseStart =
+      interrupted && direct && interrupted.sun !== 0.5
+        ? Math.abs(from.sun - 0.5) / Math.abs(interrupted.sun - 0.5)
+        : 1;
     const midpoint = clockChange ? 0.5 : 0.2;
-    // Stay on the dark side of the threshold for a dark-to-dark reversal.
     const neutral =
-      clockChange || interrupted
-        ? { ...from, sun: dark && !crossing ? 0.5 - Number.EPSILON : 0.5 }
-        : null;
+      clockChange || (interrupted && crossing) ? { ...from, sun: 0.5 } : null;
     if (crossing) {
       const when = neutral
         ? midpoint
@@ -261,16 +278,20 @@ export function attachRoom(
       const t = Math.max(0, Math.min(1, (now - start) / duration));
       // The clock can land arbitrarily close to the ink threshold. Give
       // each side half the time regardless of how little sun it spans.
-      const eased = neutral ? t : switchBlend(t);
+      const eased = neutral ? t : handoff ? soft(t) : switchBlend(t);
       progress = at + (end - at) * eased;
       let frame: Light;
       if (!neutral) frame = blend(from, target, eased);
       else if (t < midpoint) frame = blend(from, neutral, t / midpoint);
-      else {
-        if (interrupted) departing = undefined;
-        frame = blend(neutral, target, (t - midpoint) / (1 - midpoint));
-      }
-      paint(frame, t < 1 ? transitionAt(frame.sun) : undefined);
+      else frame = blend(neutral, target, (t - midpoint) / (1 - midpoint));
+      stillFade = direct && t < 1 ? eased : undefined;
+      const release = direct
+        ? releaseStart + (1 - releaseStart) * soft(t / 0.21)
+        : 0;
+      paint(
+        frame,
+        t < 1 && release < 1 ? transitionAt(frame.sun, release) : undefined
+      );
       if (t === 1) departing = undefined;
       animation = t < 1 ? requestAnimationFrame(tick) : 0;
     }
