@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import travel from '../content/travel.json';
+import schema from '../content/travel.schema.json';
 import { getCountryHighlights } from '../src/app/whereabouts/country-highlights';
 import {
   formatMonth,
@@ -74,11 +75,81 @@ test('resolves country aliases to matching geometry', () => {
   expect(getCountryHighlights(record).Turkey).toBe(aliased);
 });
 
+test('accepts Vatican and Vatican City for visits and the current location', () => {
+  for (const country of ['Vatican', 'Vatican City']) {
+    expect(schema.$defs.place.properties.country.enum).toContain(country);
+    expect(schema.$defs.visit.properties.country.enum).toContain(country);
+    const record = fixture();
+    record.currentLocation.country = country;
+    record.visits[0].country = country;
+    expect(getCountryHighlights(record)[country]).toMatch(/^M.+Z$/);
+  }
+});
+
 test('accepts an empty travel history', () => {
   expect(
     Object.keys(getCountryHighlights({ ...fixture(), visits: [] }))
   ).toEqual(['Singapore']);
 });
+
+test('journey metadata is visit-only', () => {
+  const r = fixture();
+  const v = { ...visit, tripId: 'italy-2026', isResidence: true };
+  expect(() => getCountryHighlights({ ...r, visits: [v] })).not.toThrow();
+  for (const extra of [
+    { tripId: ' ' },
+    { isResidence: 'yes' },
+    { tripID: 'x' },
+  ])
+    expect(() =>
+      getCountryHighlights({ ...r, visits: [{ ...visit, ...extra }] })
+    ).toThrow(/visits\[0\]/);
+  expect(() =>
+    getCountryHighlights({
+      ...r,
+      currentLocation: { ...r.currentLocation, tripId: 'x' },
+    })
+  ).toThrow(/currentLocation/);
+});
+
+test('accepts shared trip IDs, explicit false and missing optional fields', () => {
+  const record = fixture();
+  const visits = [
+    { ...visit, tripId: 'japan-2026' },
+    { ...visit, id: 'return-visit', tripId: 'japan-2026', isResidence: false },
+    { ...visit, id: 'separate-visit' },
+  ];
+  expect(() =>
+    getCountryHighlights({ ...record, visits, $schema: './travel.schema.json' })
+  ).not.toThrow();
+});
+
+test('rejects unknown root fields and non-string $schema', () => {
+  expect(() => getCountryHighlights({ ...fixture(), extra: true })).toThrow(
+    'extra'
+  );
+  expect(() => getCountryHighlights({ ...fixture(), $schema: 42 })).toThrow(
+    '$schema'
+  );
+});
+
+for (const extra of [
+  { tripId: 'x' },
+  { isResidence: false },
+  { month: '2026-05' },
+  { note: 'test' },
+  { extra: true },
+]) {
+  test(`rejects ${Object.keys(extra)[0]} on currentLocation`, () => {
+    const record = fixture();
+    expect(() =>
+      getCountryHighlights({
+        ...record,
+        currentLocation: { ...record.currentLocation, ...extra },
+      })
+    ).toThrow(/currentLocation/);
+  });
+}
 
 for (const [field, value, error] of [
   ['id', '', 'visits[0].id must be a non-empty string'],
@@ -95,6 +166,15 @@ for (const [field, value, error] of [
   ['longitude', -181, 'visits[0].longitude must be a number'],
   ['longitude', '139.69', 'visits[0].longitude must be a number'],
   ['note', 42, 'visits[0].note must be text'],
+  ['tripId', '', 'visits[0].tripId must use lowercase'],
+  ['tripId', ' ', 'visits[0].tripId must use lowercase'],
+  ['tripId', 'Japan-2026', 'visits[0].tripId must use lowercase'],
+  ['tripId', '-japan', 'visits[0].tripId must use lowercase'],
+  ['tripId', 'japan_2026', 'visits[0].tripId must use lowercase'],
+  ['tripId', 42, 'visits[0].tripId must use lowercase'],
+  ['isResidence', 'yes', 'visits[0].isResidence must be a boolean'],
+  ['isResidence', null, 'visits[0].isResidence must be a boolean'],
+  ['tripID', 'x', 'visits[0].tripID'],
 ] as const) {
   test(`rejects invalid ${field}: ${String(value)}`, () => {
     const record = fixture();

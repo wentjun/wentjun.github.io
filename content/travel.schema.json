@@ -273,6 +273,7 @@
             "Uruguay",
             "Uzbekistan",
             "Vanuatu",
+            "Vatican",
             "Vatican City",
             "Venezuela",
             "Vietnam",
@@ -552,6 +553,7 @@
             "Uzbekistan",
             "Vanuatu",
             "Vatican",
+            "Vatican City",
             "Venezuela",
             "Vietnam",
             "Wallis and Futuna",
@@ -583,6 +585,15 @@
         "note": {
           "type": "string",
           "description": "Optional short note displayed with the selected visit."
+        },
+        "tripId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "Optional journey identifier. Share it across visits belonging to the same trip. Visits without an ID are grouped by country and month."
+        },
+        "isResidence": {
+          "type": "boolean",
+          "description": "Set to true for a residence; omit or set to false for an ordinary visit."
         }
       }
     }

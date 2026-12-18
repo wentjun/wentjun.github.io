@@ -12,6 +12,8 @@ export interface Visit extends Place {
   /** Month precision: YYYY-MM. Use a new id for each return visit. */
   month: string;
   note?: string;
+  tripId?: string;
+  isResidence?: boolean;
 }
 
 // Edit content/travel.json to update places; map geometry is selected at build time.

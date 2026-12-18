@@ -19,9 +19,28 @@ function object(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-export function getCountryHighlights(record: unknown = travel) {
+const placeFields = ['id', 'city', 'country', 'latitude', 'longitude'];
+const visitFields = [...placeFields, 'month', 'note', 'tripId', 'isResidence'];
+
+function validateFields(
+  entry: Record<string, unknown>,
+  allowed: string[],
+  label: string
+) {
+  for (const field of Object.keys(entry)) {
+    if (!allowed.includes(field)) invalid(`${label}.${field} is not allowed.`);
+  }
+}
+
+export function getCountryHighlights(
+  record: unknown = travel
+): Record<string, string> {
   if (!object(record) || !Array.isArray(record.visits)) {
     invalid('expected currentLocation and a visits array.');
+  }
+  validateFields(record, ['currentLocation', 'visits', '$schema'], 'record');
+  if ('$schema' in record && typeof record.$schema !== 'string') {
+    invalid('$schema must be text.');
   }
   const highlights: Record<string, string> = {};
   const ids = new Set<string>();
@@ -29,6 +48,7 @@ export function getCountryHighlights(record: unknown = travel) {
   for (const [index, entry] of entries.entries()) {
     const label = index === 0 ? 'currentLocation' : `visits[${index - 1}]`;
     if (!object(entry)) invalid(`${label} must be an object.`);
+    validateFields(entry, index === 0 ? placeFields : visitFields, label);
     for (const field of ['id', 'city', 'country']) {
       if (typeof entry[field] !== 'string' || !entry[field].trim()) {
         invalid(`${label}.${field} must be a non-empty string.`);
@@ -66,6 +86,18 @@ export function getCountryHighlights(record: unknown = travel) {
       }
       if (entry.note !== undefined && typeof entry.note !== 'string') {
         invalid(`${label}.note must be text.`);
+      }
+      if (
+        'tripId' in entry &&
+        (typeof entry.tripId !== 'string' ||
+          !/^[a-z0-9][a-z0-9-]*$/.test(entry.tripId))
+      ) {
+        invalid(
+          `${label}.tripId must use lowercase letters, numbers, and hyphens.`
+        );
+      }
+      if ('isResidence' in entry && typeof entry.isResidence !== 'boolean') {
+        invalid(`${label}.isResidence must be a boolean.`);
       }
     }
     const path = shapes.get(normalize(country));
