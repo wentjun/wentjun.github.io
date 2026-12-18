@@ -14,7 +14,8 @@
       "country": "Italy",
       "month": "2026-11",
       "latitude": 45.46,
-      "longitude": 9.19
+      "longitude": 9.19,
+      "tripId": "italy-2026"
     },
     {
       "id": "sirmione-2026-11",
@@ -22,7 +23,8 @@
       "country": "Italy",
       "month": "2026-11",
       "latitude": 45.49,
-      "longitude": 10.61
+      "longitude": 10.61,
+      "tripId": "italy-2026"
     },
     {
       "id": "venice-2026-11",
@@ -30,7 +32,8 @@
       "country": "Italy",
       "month": "2026-11",
       "latitude": 45.44,
-      "longitude": 12.32
+      "longitude": 12.32,
+      "tripId": "italy-2026"
     },
     {
       "id": "vicenza-2026-11",
@@ -38,7 +41,8 @@
       "country": "Italy",
       "month": "2026-11",
       "latitude": 45.55,
-      "longitude": 11.55
+      "longitude": 11.55,
+      "tripId": "italy-2026"
     },
     {
       "id": "cortina-dampezzo-2026-11",
@@ -46,7 +50,8 @@
       "country": "Italy",
       "month": "2026-11",
       "latitude": 46.54,
-      "longitude": 12.14
+      "longitude": 12.14,
+      "tripId": "italy-2026"
     },
     {
       "id": "urtijei-2026-11",
@@ -54,7 +59,8 @@
       "country": "Italy",
       "month": "2026-11",
       "latitude": 46.57,
-      "longitude": 11.67
+      "longitude": 11.67,
+      "tripId": "italy-2026"
     },
     {
       "id": "lazise-2026-10",
@@ -62,7 +68,8 @@
       "country": "Italy",
       "month": "2026-10",
       "latitude": 45.51,
-      "longitude": 10.73
+      "longitude": 10.73,
+      "tripId": "italy-2026"
     },
     {
       "id": "guangzhou-2026-08",
@@ -254,7 +261,8 @@
       "country": "New Zealand",
       "month": "2024-11",
       "latitude": -36.85,
-      "longitude": 174.76
+      "longitude": 174.76,
+      "tripId": "new-zealand-2024"
     },
     {
       "id": "waitomo-2024-11",
@@ -262,7 +270,8 @@
       "country": "New Zealand",
       "month": "2024-11",
       "latitude": -38.26,
-      "longitude": 175.12
+      "longitude": 175.12,
+      "tripId": "new-zealand-2024"
     },
     {
       "id": "mount-taranaki-2024-11",
@@ -270,7 +279,8 @@
       "country": "New Zealand",
       "month": "2024-11",
       "latitude": -39.3,
-      "longitude": 174.06
+      "longitude": 174.06,
+      "tripId": "new-zealand-2024"
     },
     {
       "id": "new-plymouth-2024-11",
@@ -278,7 +288,8 @@
       "country": "New Zealand",
       "month": "2024-11",
       "latitude": -39.06,
-      "longitude": 174.08
+      "longitude": 174.08,
+      "tripId": "new-zealand-2024"
     },
     {
       "id": "whanganui-2024-10",
@@ -286,7 +297,8 @@
       "country": "New Zealand",
       "month": "2024-10",
       "latitude": -39.93,
-      "longitude": 175.05
+      "longitude": 175.05,
+      "tripId": "new-zealand-2024"
     },
     {
       "id": "tongariro-2024-10",
@@ -294,7 +306,8 @@
       "country": "New Zealand",
       "month": "2024-10",
       "latitude": -39.29,
-      "longitude": 175.57
+      "longitude": 175.57,
+      "tripId": "new-zealand-2024"
     },
     {
       "id": "taupo-2024-10",
@@ -302,7 +315,8 @@
       "country": "New Zealand",
       "month": "2024-10",
       "latitude": -38.69,
-      "longitude": 176.07
+      "longitude": 176.07,
+      "tripId": "new-zealand-2024"
     },
     {
       "id": "rotorua-2024-10",
@@ -310,7 +324,8 @@
       "country": "New Zealand",
       "month": "2024-10",
       "latitude": -38.14,
-      "longitude": 176.25
+      "longitude": 176.25,
+      "tripId": "new-zealand-2024"
     },
     {
       "id": "matamata-2024-10",
@@ -318,7 +333,8 @@
       "country": "New Zealand",
       "month": "2024-10",
       "latitude": -37.81,
-      "longitude": 175.77
+      "longitude": 175.77,
+      "tripId": "new-zealand-2024"
     },
     {
       "id": "mount-maunganui-2024-10",
@@ -326,7 +342,8 @@
       "country": "New Zealand",
       "month": "2024-10",
       "latitude": -37.64,
-      "longitude": 176.19
+      "longitude": 176.19,
+      "tripId": "new-zealand-2024"
     },
     {
       "id": "coromandel-2024-10",
@@ -334,7 +351,8 @@
       "country": "New Zealand",
       "month": "2024-10",
       "latitude": -36.76,
-      "longitude": 175.5
+      "longitude": 175.5,
+      "tripId": "new-zealand-2024"
     },
     {
       "id": "auckland-2024-10",
@@ -342,7 +360,8 @@
       "country": "New Zealand",
       "month": "2024-10",
       "latitude": -36.85,
-      "longitude": 174.76
+      "longitude": 174.76,
+      "tripId": "new-zealand-2024"
     },
     {
       "id": "phnom-penh-2024-06",
@@ -518,7 +537,8 @@
       "country": "Vatican City",
       "month": "2017-08",
       "latitude": 41.9,
-      "longitude": 12.45
+      "longitude": 12.45,
+      "tripId": "july-august-2017"
     },
     {
       "id": "rome-2017-08",
@@ -526,7 +546,8 @@
       "country": "Italy",
       "month": "2017-08",
       "latitude": 41.9,
-      "longitude": 12.5
+      "longitude": 12.5,
+      "tripId": "july-august-2017"
     },
     {
       "id": "siena-2017-08",
@@ -534,7 +555,8 @@
       "country": "Italy",
       "month": "2017-08",
       "latitude": 43.32,
-      "longitude": 11.33
+      "longitude": 11.33,
+      "tripId": "july-august-2017"
     },
     {
       "id": "san-gimignano-2017-08",
@@ -542,7 +564,8 @@
       "country": "Italy",
       "month": "2017-08",
       "latitude": 43.47,
-      "longitude": 11.04
+      "longitude": 11.04,
+      "tripId": "july-august-2017"
     },
     {
       "id": "florence-2017-08",
@@ -550,7 +573,8 @@
       "country": "Italy",
       "month": "2017-08",
       "latitude": 43.77,
-      "longitude": 11.26
+      "longitude": 11.26,
+      "tripId": "july-august-2017"
     },
     {
       "id": "riomaggiore-2017-07",
@@ -558,7 +582,8 @@
       "country": "Italy",
       "month": "2017-07",
       "latitude": 44.1,
-      "longitude": 9.74
+      "longitude": 9.74,
+      "tripId": "july-august-2017"
     },
     {
       "id": "manarola-2017-07",
@@ -566,7 +591,8 @@
       "country": "Italy",
       "month": "2017-07",
       "latitude": 44.11,
-      "longitude": 9.73
+      "longitude": 9.73,
+      "tripId": "july-august-2017"
     },
     {
       "id": "corniglia-2017-07",
@@ -574,7 +600,8 @@
       "country": "Italy",
       "month": "2017-07",
       "latitude": 44.12,
-      "longitude": 9.71
+      "longitude": 9.71,
+      "tripId": "july-august-2017"
     },
     {
       "id": "vernazza-2017-07",
@@ -582,7 +609,8 @@
       "country": "Italy",
       "month": "2017-07",
       "latitude": 44.14,
-      "longitude": 9.68
+      "longitude": 9.68,
+      "tripId": "july-august-2017"
     },
     {
       "id": "monterosso-al-mare-2017-07",
@@ -590,7 +618,8 @@
       "country": "Italy",
       "month": "2017-07",
       "latitude": 44.15,
-      "longitude": 9.65
+      "longitude": 9.65,
+      "tripId": "july-august-2017"
     },
     {
       "id": "tenerife-2017-07",
@@ -598,7 +627,8 @@
       "country": "Spain",
       "month": "2017-07",
       "latitude": 28.29,
-      "longitude": -16.63
+      "longitude": -16.63,
+      "tripId": "july-august-2017"
     },
     {
       "id": "barcelona-2017-07",
@@ -606,7 +636,8 @@
       "country": "Spain",
       "month": "2017-07",
       "latitude": 41.39,
-      "longitude": 2.17
+      "longitude": 2.17,
+      "tripId": "july-august-2017"
     },
     {
       "id": "madrid-2017-07",
@@ -614,7 +645,8 @@
       "country": "Spain",
       "month": "2017-07",
       "latitude": 40.42,
-      "longitude": -3.7
+      "longitude": -3.7,
+      "tripId": "july-august-2017"
     },
     {
       "id": "sintra-2017-07",
@@ -622,7 +654,8 @@
       "country": "Portugal",
       "month": "2017-07",
       "latitude": 38.8,
-      "longitude": -9.38
+      "longitude": -9.38,
+      "tripId": "july-august-2017"
     },
     {
       "id": "lisbon-2017-07",
@@ -630,7 +663,8 @@
       "country": "Portugal",
       "month": "2017-07",
       "latitude": 38.72,
-      "longitude": -9.14
+      "longitude": -9.14,
+      "tripId": "july-august-2017"
     },
     {
       "id": "versailles-2017-07",
@@ -638,7 +672,8 @@
       "country": "France",
       "month": "2017-07",
       "latitude": 48.8,
-      "longitude": 2.13
+      "longitude": 2.13,
+      "tripId": "july-august-2017"
     },
     {
       "id": "paris-2017-07",
@@ -646,7 +681,8 @@
       "country": "France",
       "month": "2017-07",
       "latitude": 48.86,
-      "longitude": 2.35
+      "longitude": 2.35,
+      "tripId": "july-august-2017"
     },
     {
       "id": "senja-2017-07",
@@ -686,7 +722,8 @@
       "country": "Austria",
       "month": "2017-07",
       "latitude": 48.21,
-      "longitude": 16.37
+      "longitude": 16.37,
+      "tripId": "july-2017"
     },
     {
       "id": "salzburg-2017-07",
@@ -694,7 +731,8 @@
       "country": "Austria",
       "month": "2017-07",
       "latitude": 47.8,
-      "longitude": 13.06
+      "longitude": 13.06,
+      "tripId": "july-2017"
     },
     {
       "id": "munich-2017-07",
@@ -702,7 +740,8 @@
       "country": "Germany",
       "month": "2017-07",
       "latitude": 48.14,
-      "longitude": 11.58
+      "longitude": 11.58,
+      "tripId": "july-2017"
     },
     {
       "id": "berlin-2017-07",
@@ -710,7 +749,8 @@
       "country": "Germany",
       "month": "2017-07",
       "latitude": 52.52,
-      "longitude": 13.4
+      "longitude": 13.4,
+      "tripId": "july-2017"
     },
     {
       "id": "venice-2017-06",
@@ -718,7 +758,8 @@
       "country": "Italy",
       "month": "2017-06",
       "latitude": 45.44,
-      "longitude": 12.32
+      "longitude": 12.32,
+      "tripId": "june-2017"
     },
     {
       "id": "verona-2017-06",
@@ -726,7 +767,8 @@
       "country": "Italy",
       "month": "2017-06",
       "latitude": 45.44,
-      "longitude": 10.99
+      "longitude": 10.99,
+      "tripId": "june-2017"
     },
     {
       "id": "milan-2017-06",
@@ -734,7 +776,8 @@
       "country": "Italy",
       "month": "2017-06",
       "latitude": 45.46,
-      "longitude": 9.19
+      "longitude": 9.19,
+      "tripId": "june-2017"
     },
     {
       "id": "zernez-2017-06",
@@ -742,7 +785,8 @@
       "country": "Switzerland",
       "month": "2017-06",
       "latitude": 46.7,
-      "longitude": 10.09
+      "longitude": 10.09,
+      "tripId": "june-2017"
     },
     {
       "id": "davos-2017-06",
@@ -750,7 +794,8 @@
       "country": "Switzerland",
       "month": "2017-06",
       "latitude": 46.8,
-      "longitude": 9.84
+      "longitude": 9.84,
+      "tripId": "june-2017"
     },
     {
       "id": "tamins-2017-06",
@@ -758,7 +803,8 @@
       "country": "Switzerland",
       "month": "2017-06",
       "latitude": 46.83,
-      "longitude": 9.41
+      "longitude": 9.41,
+      "tripId": "june-2017"
     },
     {
       "id": "rheinwald-2017-06",
@@ -766,7 +812,8 @@
       "country": "Switzerland",
       "month": "2017-06",
       "latitude": 46.55,
-      "longitude": 9.28
+      "longitude": 9.28,
+      "tripId": "june-2017"
     },
     {
       "id": "balzers-2017-06",
@@ -774,7 +821,8 @@
       "country": "Liechtenstein",
       "month": "2017-06",
       "latitude": 47.07,
-      "longitude": 9.5
+      "longitude": 9.5,
+      "tripId": "june-2017"
     },
     {
       "id": "lysebotn-2017-06",
@@ -1006,7 +1054,8 @@
       "country": "Norway",
       "month": "2017-02",
       "latitude": 68.44,
-      "longitude": 17.43
+      "longitude": 17.43,
+      "tripId": "february-2017"
     },
     {
       "id": "jukkasjarvi-2017-02",
@@ -1014,7 +1063,8 @@
       "country": "Sweden",
       "month": "2017-02",
       "latitude": 67.85,
-      "longitude": 20.6
+      "longitude": 20.6,
+      "tripId": "february-2017"
     },
     {
       "id": "kiruna-2017-02",
@@ -1022,7 +1072,8 @@
       "country": "Sweden",
       "month": "2017-02",
       "latitude": 67.86,
-      "longitude": 20.23
+      "longitude": 20.23,
+      "tripId": "february-2017"
     },
     {
       "id": "rovaniemi-2017-02",
@@ -1038,7 +1089,8 @@
       "country": "Romania",
       "month": "2017-01",
       "latitude": 44.43,
-      "longitude": 26.1
+      "longitude": 26.1,
+      "tripId": "january-2017"
     },
     {
       "id": "sinaia-2017-01",
@@ -1046,7 +1098,8 @@
       "country": "Romania",
       "month": "2017-01",
       "latitude": 45.35,
-      "longitude": 25.55
+      "longitude": 25.55,
+      "tripId": "january-2017"
     },
     {
       "id": "bran-2017-01",
@@ -1054,7 +1107,8 @@
       "country": "Romania",
       "month": "2017-01",
       "latitude": 45.52,
-      "longitude": 25.37
+      "longitude": 25.37,
+      "tripId": "january-2017"
     },
     {
       "id": "rasnov-2017-01",
@@ -1062,7 +1116,8 @@
       "country": "Romania",
       "month": "2017-01",
       "latitude": 45.59,
-      "longitude": 25.46
+      "longitude": 25.46,
+      "tripId": "january-2017"
     },
     {
       "id": "brasov-2017-01",
@@ -1070,7 +1125,8 @@
       "country": "Romania",
       "month": "2017-01",
       "latitude": 45.65,
-      "longitude": 25.61
+      "longitude": 25.61,
+      "tripId": "january-2017"
     },
     {
       "id": "sibiu-2017-01",
@@ -1078,7 +1134,8 @@
       "country": "Romania",
       "month": "2017-01",
       "latitude": 45.8,
-      "longitude": 24.15
+      "longitude": 24.15,
+      "tripId": "january-2017"
     },
     {
       "id": "turda-2017-01",
@@ -1086,7 +1143,8 @@
       "country": "Romania",
       "month": "2017-01",
       "latitude": 46.57,
-      "longitude": 23.79
+      "longitude": 23.79,
+      "tripId": "january-2017"
     },
     {
       "id": "cluj-napoca-2017-01",
@@ -1094,7 +1152,8 @@
       "country": "Romania",
       "month": "2017-01",
       "latitude": 46.77,
-      "longitude": 23.62
+      "longitude": 23.62,
+      "tripId": "january-2017"
     },
     {
       "id": "sturovo-2017-01",
@@ -1102,7 +1161,8 @@
       "country": "Slovakia",
       "month": "2017-01",
       "latitude": 47.8,
-      "longitude": 18.72
+      "longitude": 18.72,
+      "tripId": "january-2017"
     },
     {
       "id": "esztergom-2017-01",
@@ -1110,7 +1170,8 @@
       "country": "Hungary",
       "month": "2017-01",
       "latitude": 47.79,
-      "longitude": 18.74
+      "longitude": 18.74,
+      "tripId": "january-2017"
     },
     {
       "id": "visegrad-2017-01",
@@ -1118,7 +1179,8 @@
       "country": "Hungary",
       "month": "2017-01",
       "latitude": 47.79,
-      "longitude": 18.97
+      "longitude": 18.97,
+      "tripId": "january-2017"
     },
     {
       "id": "szentendre-2017-01",
@@ -1126,7 +1188,8 @@
       "country": "Hungary",
       "month": "2017-01",
       "latitude": 47.67,
-      "longitude": 19.08
+      "longitude": 19.08,
+      "tripId": "january-2017"
     },
     {
       "id": "budapest-2017-01",
@@ -1134,7 +1197,8 @@
       "country": "Hungary",
       "month": "2017-01",
       "latitude": 47.5,
-      "longitude": 19.04
+      "longitude": 19.04,
+      "tripId": "january-2017"
     },
     {
       "id": "bath-2016-12",
@@ -1254,7 +1318,8 @@
       "country": "Sweden",
       "month": "2016-08",
       "latitude": 59.33,
-      "longitude": 18.07
+      "longitude": 18.07,
+      "isResidence": true
     }
   ]
 }
