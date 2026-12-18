@@ -122,10 +122,12 @@ export function journeyMemory(
   const cities = [
     ...new Set(
       group.items
-        .filter((v) =>
-          other.items.some(
-            (w) => w.month === destination.month && samePlace(v, w)
-          )
+        .filter(
+          (v) =>
+            v.month === visit.month &&
+            other.items.some(
+              (w) => w.month === destination.month && samePlace(v, w)
+            )
         )
         .map((v) => v.city)
     ),

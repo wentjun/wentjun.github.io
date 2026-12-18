@@ -198,3 +198,51 @@ test('a date link lists only shared cities actually visited in that month', () =
     destination: { id: 'venice-old', month: '2017-07' },
   });
 });
+
+test('shared city wording describes only visits from the selected source month', () => {
+  const groups = buildJourneys([
+    stop('venice-source', 'Venice', '2026-12', { tripId: 'spanning' }),
+    stop('milan-source', 'Milan', '2026-10', { tripId: 'spanning' }),
+    stop('venice-target', 'Venice', '2026-11', { tripId: 'between' }),
+    stop('milan-target', 'Milan', '2026-11', { tripId: 'between' }),
+  ]);
+  const source = groups[0];
+  expect(
+    journeyMemory(groups, source.id, '2026-11', 'milan-source')
+  ).toMatchObject({
+    cities: ['Milan'],
+    destination: { id: 'milan-target' },
+    prefix: 'I went back to ',
+  });
+  expect(
+    journeyMemory(groups, source.id, '2026-11', 'venice-source')
+  ).toMatchObject({
+    cities: ['Venice'],
+    destination: { id: 'venice-target' },
+    prefix: 'Another visit to ',
+  });
+  expect(
+    journeyMemory(groups, source.id, '2026-12', 'venice-source')
+  ).toMatchObject({
+    cities: ['Venice'],
+    destination: { id: 'venice-target' },
+    prefix: 'I was in ',
+  });
+});
+
+test('a planned city in the same source journey is excluded from the past-tense memory', () => {
+  const groups = buildJourneys([
+    stop('venice-planned', 'Venice', '2026-12', { tripId: 'spanning' }),
+    stop('milan-past', 'Milan', '2026-10', { tripId: 'spanning' }),
+    stop('venice-old', 'Venice', '2026-09', { tripId: 'earlier' }),
+    stop('milan-old', 'Milan', '2026-09', { tripId: 'earlier' }),
+  ]);
+  expect(
+    journeyMemory(groups, groups[0].id, '2026-11', 'milan-past')
+  ).toMatchObject({
+    cities: ['Milan'],
+    destination: { id: 'milan-old' },
+    prefix: 'I was in ',
+    suffix: ', too.',
+  });
+});
