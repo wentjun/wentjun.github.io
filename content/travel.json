@@ -673,14 +673,6 @@
       "longitude": 16.12
     },
     {
-      "id": "kiruna-2017-07",
-      "city": "Kiruna",
-      "country": "Sweden",
-      "month": "2017-07",
-      "latitude": 67.86,
-      "longitude": 20.23
-    },
-    {
       "id": "skuleskogen-2017-07",
       "city": "Skuleskogen",
       "country": "Sweden",
@@ -1009,6 +1001,14 @@
       "longitude": 14.32
     },
     {
+      "id": "narvik-2017-02",
+      "city": "Narvik",
+      "country": "Norway",
+      "month": "2017-02",
+      "latitude": 68.44,
+      "longitude": 17.43
+    },
+    {
       "id": "jukkasjarvi-2017-02",
       "city": "Jukkasjärvi",
       "country": "Sweden",
@@ -1017,12 +1017,12 @@
       "longitude": 20.6
     },
     {
-      "id": "narvik-2017-02",
-      "city": "Narvik",
-      "country": "Norway",
+      "id": "kiruna-2017-02",
+      "city": "Kiruna",
+      "country": "Sweden",
       "month": "2017-02",
-      "latitude": 68.44,
-      "longitude": 17.43
+      "latitude": 67.86,
+      "longitude": 20.23
     },
     {
       "id": "rovaniemi-2017-02",
