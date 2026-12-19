@@ -142,7 +142,7 @@ lists the visits as plain text. Once JavaScript loads, each visit becomes a butt
 
 See the [travel editing guide](content/README.md) to update your whereabouts.
 
-The bundled map uses the [Natural Earth 50m country dataset](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_admin_0_countries.geojson),
+The fallback map and country vocabulary use the [Natural Earth 50m country dataset](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_admin_0_countries.geojson),
 which is [public domain](https://www.naturalearthdata.com/about/terms-of-use/).
 It requires no API key or remote tiles.
 
@@ -151,4 +151,17 @@ and editor schema with:
 
 ```sh
 python3 scripts/generate-travel-map.py /path/to/ne_50m_admin_0_countries.geojson
+```
+
+The detailed map uses public domain Natural Earth 1:10m GeoJSON. Verify the SHA-256
+of each local input against the versions used for this export.
+
+- [Countries](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_10m_admin_0_countries.geojson) `239eec57ac17f100a11e2536cffc56752c318b50ae765b0918ff7aab4ce8f255`
+- [Lakes](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_10m_lakes.geojson) `2d036f53dedec578001c5c30c2959ee7d4eebc1306900fa4367c49929ec8f2d9`
+
+Only regenerate `public/whereabouts/geometry.json` when changing these layers
+or their encoding. Travel edits use the checked-in asset directly.
+
+```sh
+python3 scripts/generate-journey-map.py /path/to/ne_10m_admin_0_countries.geojson /path/to/ne_10m_lakes.geojson
 ```

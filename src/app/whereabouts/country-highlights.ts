@@ -3,12 +3,12 @@ import atlas from '../../data/country-atlas.json';
 
 // This module belongs to the server page. Only the selected shapes reach the browser.
 const normalize = (name: string) => name.trim().toLocaleLowerCase('en');
-const shapes = new Map(
-  Object.entries(atlas.shapes).map(([name, path]) => [normalize(name), path])
+const names = new Map(
+  Object.keys(atlas.shapes).map((name) => [normalize(name), name])
 );
 for (const [alias, country] of Object.entries(atlas.aliases)) {
-  const path = shapes.get(normalize(country));
-  if (path) shapes.set(normalize(alias), path);
+  const canonical = names.get(normalize(country));
+  if (canonical) names.set(normalize(alias), canonical);
 }
 
 function invalid(message: string): never {
@@ -32,7 +32,7 @@ function validateFields(
   }
 }
 
-export function getCountryHighlights(
+export function getCountryNames(
   record: unknown = travel
 ): Record<string, string> {
   if (!object(record) || !Array.isArray(record.visits)) {
@@ -42,7 +42,7 @@ export function getCountryHighlights(
   if ('$schema' in record && typeof record.$schema !== 'string') {
     invalid('$schema must be text.');
   }
-  const highlights: Record<string, string> = {};
+  const countries: Record<string, string> = {};
   const ids = new Set<string>();
   const entries = [record.currentLocation, ...record.visits];
   for (const [index, entry] of entries.entries()) {
@@ -100,12 +100,24 @@ export function getCountryHighlights(
         invalid(`${label}.isResidence must be a boolean.`);
       }
     }
-    const path = shapes.get(normalize(country));
-    if (!path)
+    const canonical = names.get(normalize(country));
+    if (!canonical)
       invalid(
         `${label}.country "${country}" is not recognized. Choose a name from content/travel.schema.json.`
       );
-    highlights[country] = path;
+    countries[country] = canonical;
   }
-  return highlights;
+  return countries;
+}
+
+export function getCountryHighlights(
+  record: unknown = travel
+): Record<string, string> {
+  const shapes: Record<string, string> = atlas.shapes;
+  return Object.fromEntries(
+    Object.entries(getCountryNames(record)).map(([country, name]) => [
+      country,
+      shapes[name],
+    ])
+  );
 }
