@@ -284,6 +284,45 @@ for (const width of [390, 1440]) {
   });
 }
 
+test('text reflow follows free scrolling away from an old keyboard focus', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPage(page);
+  const previous = stop(page, 'milan-2026-11');
+  await previous.press('Enter');
+  await expect(previous).toHaveAttribute('aria-pressed', 'true');
+  await scrollToJourney(page, 'paris-2017-07');
+  const selected = stop(page, 'paris-2017-07');
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
+  await expect(previous).toBeFocused();
+  await expect(previous).not.toBeInViewport();
+  await page.addStyleTag({ content: 'html {font-size:200%}' });
+  await expect(selected).toHaveCSS('font-size', '34px');
+  await expect(selected).toBeInViewport();
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
+  await expect(previous).toBeFocused();
+  await expect(previous).not.toBeInViewport();
+});
+
+test('text reflow keeps visible Tab focus independent of selection', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPage(page);
+  const selected = stop(page, 'milan-2026-11');
+  await selected.press('Enter');
+  await pressTab(page);
+  const focus = page.locator('[data-to="milan-2017-06"]');
+  await expect(focus).toBeFocused();
+  await expect(focus).toBeInViewport();
+  await page.addStyleTag({ content: 'html {font-size:200%}' });
+  await expect(selected).toHaveCSS('font-size', '34px');
+  await expect(focus).toBeInViewport();
+  await expect(focus).toBeFocused();
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('resizing text preserves a visit reached by free scrolling', async ({
   page,
 }) => {

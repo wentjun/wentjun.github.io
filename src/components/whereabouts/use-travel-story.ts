@@ -186,10 +186,29 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
       velocity = direction = 0;
       lastFast = -1000;
     }
+    // ResizeObserver sees the new layout. Remember which keyboard target
+    // was on screen before reflow, including during independent Tab moves.
+    let visibleFocus: HTMLElement | null = null;
+    function inView(target: HTMLElement) {
+      const bounds = list.getBoundingClientRect();
+      const rect = target.getBoundingClientRect();
+      return rect.bottom > bounds.top && rect.top < bounds.bottom;
+    }
+    function trackFocus() {
+      const focused = document.activeElement;
+      visibleFocus =
+        focused instanceof HTMLElement &&
+        list.contains(focused) &&
+        focused.matches('button:focus-visible') &&
+        inView(focused)
+          ? focused
+          : null;
+    }
     function position(y: number, index: number) {
       list.scrollTop = y;
       prev = list.scrollTop;
       guard = { index, origin: prev };
+      trackFocus();
     }
     function button(id: string) {
       return list.querySelector<HTMLButtonElement>(
@@ -243,6 +262,7 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
       const y = list.scrollTop,
         dy = y - prev;
       if (Math.abs(dy) < 0.2) return;
+      trackFocus();
       preview(null);
       const now = performance.now(),
         dt = Math.min(75, Math.max(10, now - time));
@@ -320,10 +340,7 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
         const target =
           event.target instanceof HTMLElement ? event.target : null;
         const entry = target?.closest<HTMLElement>('[data-entry]');
-        const bounds = list.getBoundingClientRect(),
-          rect = target?.getBoundingClientRect();
-        const visible =
-          entry && rect && rect.bottom > bounds.top && rect.top < bounds.bottom;
+        const visible = entry && target && inView(target);
         const origin = (visible && target?.dataset.stop) || live;
         let next: string | undefined;
         switch (event.key) {
@@ -365,14 +382,13 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
         Math.max(20, list.clientHeight - readAt() - end.offsetHeight * 0.46) +
           'px'
       );
-      const focused = document.activeElement;
       if (
-        focused instanceof HTMLElement &&
-        list.contains(focused) &&
-        focused.matches('button:focus-visible') &&
-        focused.dataset.stop !== live
+        visibleFocus &&
+        visibleFocus === document.activeElement &&
+        visibleFocus.matches(':focus-visible') &&
+        visibleFocus.dataset.stop !== live
       )
-        uncover(focused);
+        uncover(visibleFocus);
       else reveal(live);
     }
     const observer = new ResizeObserver(measure);
