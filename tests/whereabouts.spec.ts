@@ -18,9 +18,10 @@ const monthLabel = (month: string) =>
     year: 'numeric',
     timeZone: 'UTC',
   });
-const list = (page: Page) =>
-  page.getByRole('region', { name: 'Scrollable travel history', exact: true });
+const list = (page: Page) => page.getByRole('main', { name: 'Travel journal' });
 const row = (page: Page, id: string) => page.locator(`[data-visit="${id}"]`);
+const stop = (page: Page, id: string) =>
+  page.locator(`button[data-stop="${id}"]`);
 const map = (page: Page) => page.getByRole('figure', { name: 'Map of places' });
 
 async function openPage(page: Page) {
@@ -29,29 +30,16 @@ async function openPage(page: Page) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-async function scrollToVisit(page: Page, id: string) {
-  await row(page, id).evaluate((element) => {
-    const scroller = element.closest<HTMLElement>(
-      '[aria-label="Scrollable travel history"]'
+async function scrollToJourney(page: Page, id: string, offset = 20) {
+  await row(page, id).evaluate((element, offset) => {
+    const list = element.closest('main');
+    const entry = element.closest<HTMLElement>('[data-trip]');
+    if (!list || !entry) throw new Error('Missing travel list');
+    list.scrollTop = Math.max(
+      60,
+      entry.offsetTop - Math.min(list.clientHeight * 0.31, 114) + offset
     );
-    if (!scroller) throw new Error('Missing travel list');
-    const bounds = element.getBoundingClientRect();
-    // Position the row just below the pinned year.
-    scroller.scrollTo({
-      top: Math.max(
-        5,
-        scroller.scrollTop +
-          bounds.top -
-          scroller.getBoundingClientRect().top -
-          32
-      ),
-      behavior: 'instant',
-    });
-  });
-  await expect(row(page, id).getByRole('button')).toHaveAttribute(
-    'aria-pressed',
-    'true'
-  );
+  }, offset);
 }
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
@@ -64,7 +52,7 @@ test('navigates from home and back, including browser history', async ({
   await expect(page).toHaveURL(/\/whereabouts$/);
   await expect(page).toHaveTitle('Whereabouts - Wen Tjun');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    current.city
+    'Whereabouts'
   );
   await page.getByRole('link', { name: 'Back to home' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wen Tjun');
@@ -78,60 +66,142 @@ test('navigates from home and back, including browser history', async ({
   await expect(map(page).locator('[data-place-id]')).toHaveCount(pinCount);
 });
 
-test('renders the editable record in date order, preserving same-month order', async ({
+test('keeps every visit searchable, grouped with its own date and country', async ({
   page,
+  browserName,
 }) => {
   await openPage(page);
   await expect(page.getByRole('status')).toContainText('Currently in');
-  expect(
-    await list(page)
-      .locator('[data-visit]')
-      .evaluateAll((rows) => rows.map((r) => r.getAttribute('data-visit')))
-  ).toEqual(history.map((v) => v.id));
-  expect(
-    await list(page)
-      .locator('time')
-      .evaluateAll((times) => times.map((t) => t.getAttribute('datetime')))
-  ).toEqual(history.map((v) => v.month));
-  await expect(list(page).getByRole('heading', { level: 2 })).toHaveText([
-    ...new Set(history.map((v) => v.month.slice(0, 4))),
+  const items = await list(page)
+    .locator('[data-visit]')
+    .evaluateAll((rows) =>
+      rows.map((r) => ({
+        id: r.getAttribute('data-visit'),
+        name: r.querySelector('button')?.getAttribute('aria-label'),
+      }))
+    );
+  expect(items.map((item) => item.id).sort()).toEqual(
+    history.map((v) => v.id).sort()
+  );
+  for (const v of history) {
+    expect(items.find((item) => item.id === v.id)?.name).toContain(
+      `${v.city}, ${v.country}, ${monthLabel(v.month)}`
+    );
+  }
+  await expect(
+    list(page).getByRole('heading', { level: 2 }).first()
+  ).toHaveText('Singapore');
+  const italy = list(page).locator('[data-trip="trip:italy-2026"]');
+  await expect(italy.getByRole('heading')).toHaveText('Italy');
+  await expect(italy).toContainText('Oct – Nov 2026');
+  await expect(italy.locator('[data-stop]')).toHaveText([
+    'Lazise',
+    'Urtijëi',
+    "Cortina d'Ampezzo",
+    'Vicenza',
+    'Venice',
+    'Sirmione',
+    'Milan',
   ]);
+  await expect(stop(page, 'stockholm-2016-08')).toHaveAccessibleDescription(
+    'Lived here'
+  );
   await expect(map(page).locator('path[data-country]')).toHaveCount(
     countries.length
   );
-  await expect(
-    page.getByRole('button', {
-      name: /Zoom to|Show world|Scroll to travel|Now in/,
-    })
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole('heading', { name: 'Places I’ve been' })
-  ).toHaveCount(0);
+  await expect(page.locator('header a')).toHaveCount(1);
+  if (browserName === 'chromium') {
+    expect(
+      await page.evaluate(() =>
+        (window as unknown as Window & { find: (s: string) => boolean }).find(
+          'Stockholm'
+        )
+      )
+    ).toBe(true);
+    // Chromium's window.find selects the match without scrolling.
+    expect(
+      await page.evaluate(
+        () => document.getSelection()?.anchorNode?.parentElement?.dataset.stop
+      )
+    ).toBe('stockholm-2016-08');
+  }
 });
 
-test('uses month-based future and past status and refreshes it on focus', async ({
+for (const visit of history) {
+  if (!('note' in visit) || typeof visit.note !== 'string') continue;
+  const note = visit.note;
+  test(`displays the selected note for ${visit.id} as plain text`, async ({
+    page,
+  }) => {
+    await openPage(page);
+    await stop(page, visit.id).click();
+    await expect(list(page).getByText(note, { exact: true })).toBeVisible();
+    await expect(page.getByRole('status')).toContainText(note);
+  });
+}
+
+test('refreshes future markers and the selected status on a UTC month change', async ({
   page,
 }) => {
-  const visit = history[0];
-  await page.clock.setFixedTime(new Date('2000-01-01T12:00:00Z'));
+  await page.clock.setFixedTime(new Date('2026-10-31T23:59:00Z'));
   await openPage(page);
-  await row(page, visit.id).getByRole('button').click();
+  const id = 'milan-2026-11';
+  await stop(page, id).click();
   await expect(page.getByRole('status')).toContainText(
-    `Heading to · ${monthLabel(visit.month)}`
+    'Heading to Milan, Italy · November 2026'
   );
-  await page.clock.setFixedTime(new Date(`${visit.month}-15T12:00:00Z`));
+  await expect(row(page, id)).toContainText('Planned');
+  await expect(row(page, 'lazise-2026-10')).not.toContainText('Planned');
+  await page.clock.setFixedTime(new Date('2026-11-01T00:01:00Z'));
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(page.getByRole('status')).toContainText(
-    `Was in · ${monthLabel(visit.month)}`
+    'Was in Milan, Italy · November 2026'
   );
-  await scrollToVisit(page, history[2].id);
-  await list(page).evaluate((element) =>
-    element.scrollTo({ top: 0, behavior: 'instant' })
+  await expect(stop(page, id)).toHaveAttribute('aria-pressed', 'true');
+  await expect(row(page, id)).not.toContainText('Planned');
+});
+
+test('refreshes a continuously open tab across midnight UTC without losing selection', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date('2026-10-31T23:59:00Z') });
+  await openPage(page);
+  const visit = stop(page, 'milan-2026-11');
+  await visit.click();
+  await expect(page.getByRole('status')).toContainText('Heading to Milan');
+  await page.clock.fastForward('01:01');
+  await expect(page.getByRole('status')).toContainText('Was in Milan');
+  await expect(visit).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('date jump keeps keyboard context', async ({ page }) => {
+  await page.goto('/whereabouts');
+  await page.locator('[data-stop="milan-2026-11"]').click();
+  await page.locator('[data-to="milan-2017-06"]').click();
+  await expect(page.locator('[data-stop="milan-2017-06"]')).toBeFocused();
+  await pressTab(page);
+  await expect(page.locator('[data-stop="verona-2017-06"]')).toBeFocused();
+  await expect(stop(page, 'milan-2017-06')).toHaveAttribute(
+    'aria-pressed',
+    'true'
   );
-  await expect(page.getByRole('status')).toContainText('Currently in');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    current.city
+  await page.locator('[data-to="milan-2026-11"]').press('Enter');
+  await expect(stop(page, 'milan-2026-11')).toBeFocused();
+});
+
+test('country headings recall the chosen stop and its linked return', async ({
+  page,
+}) => {
+  await openPage(page);
+  await stop(page, 'venice-2026-11').click();
+  await stop(page, 'guangzhou-2026-08').click();
+  await list(page).locator('[data-trip="trip:italy-2026"] h2 button').click();
+  await expect(stop(page, 'venice-2026-11')).toHaveAttribute(
+    'aria-pressed',
+    'true'
   );
+  await page.locator('[data-to="venice-2017-06"]').press('Enter');
+  await expect(stop(page, 'venice-2017-06')).toBeFocused();
 });
 
 test('the history updates the country highlight and keeps dense destinations distinct', async ({
@@ -144,9 +214,7 @@ test('the history updates the country highlight and keeps dense destinations dis
     const button = row(page, id).getByRole('button');
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(
-      visit.city
-    );
+    await expect(page.getByRole('status')).toContainText(visit.city);
     await expect(map(page).locator('path[data-active="true"]')).toHaveAttribute(
       'data-country',
       visit.country
@@ -164,9 +232,6 @@ for (const width of [390, 1440]) {
     await visit.press('Enter');
     for (const height of [670, 671]) {
       await page.setViewportSize({ width, height });
-      await expect(page.locator('footer')).toBeVisible({
-        visible: height > 670,
-      });
       await expect(visit).toBeInViewport({ ratio: 0.95 });
       await expect(visit).toBeFocused();
       await expect(visit).toHaveAttribute('aria-pressed', 'true');
@@ -174,70 +239,48 @@ for (const width of [390, 1440]) {
     }
   });
 
-  test(`tracks the first readable visit across rows and years in both directions at ${width}px`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-    await openPage(page);
-    const scroller = list(page);
-    const year = page.locator('[aria-label="Travel history"] > [aria-hidden]');
-    const boundary = history.findIndex(
-      (visit) => visit.month.slice(0, 4) !== history[0].month.slice(0, 4)
-    );
-    for (const index of [1, boundary]) {
-      const previous = row(page, history[index - 1].id);
-      const center = await previous.evaluate((el) => {
-        const list = el.closest('section[tabindex]');
-        if (!list) throw new Error('Missing travel list');
-        const rect = el.getBoundingClientRect();
-        return (
-          list.scrollTop +
-          rect.top -
-          list.getBoundingClientRect().top +
-          rect.height / 2
-        );
-      });
-      // Stop on either side of the top fade, including the gap before a year.
-      const offsets =
-        index === boundary ? [44, 35, -45, 35, 44] : [44, 35, 0, 35, 44];
-      for (const offset of offsets) {
-        const top = Math.round(center - offset);
-        await scroller.evaluate((el, y) => {
-          el.scrollTop = y;
-        }, top);
-        const visit = history[offset === 44 ? index - 1 : index];
-        await expect(row(page, visit.id).getByRole('button')).toHaveAttribute(
-          'aria-pressed',
-          'true'
-        );
-        await expect(page.getByRole('status')).toContainText(visit.city);
-        await expect(year).toHaveText(visit.month.slice(0, 4));
-        expect(await scroller.evaluate((el) => el.scrollTop)).toBe(top);
-      }
-    }
-  });
-
-  test(`scrolls through every visit without skipping or scrolling the page at ${width}px`, async ({
+  test(`free scrolling crosses journey boundaries in both directions at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await openPage(page);
-    await expect(list(page)).toHaveAttribute('data-before', 'false');
-    await expect(list(page)).toHaveAttribute('data-after', 'true');
-    for (const visit of history) await scrollToVisit(page, visit.id);
-    await expect(list(page)).toHaveAttribute('data-after', 'false');
-    for (const visit of history.slice(-4).reverse())
-      await scrollToVisit(page, visit.id);
-    await expect(list(page)).toHaveAttribute('data-after', 'true');
-    await list(page).evaluate((element) =>
-      element.scrollTo({ top: 0, behavior: 'instant' })
-    );
+    const panel = list(page);
+    const entries = panel.locator('[data-trip]');
+    const length = await entries.count();
+    for (const i of [
+      ...Array.from({ length }, (_, i) => i),
+      ...Array.from({ length: 4 }, (_, i) => length - i - 2),
+    ]) {
+      const entry = entries.nth(i);
+      const id = await entry
+        .locator('[data-visit]')
+        .first()
+        .getAttribute('data-visit');
+      if (!id) throw new Error('Missing visit');
+      await scrollToJourney(page, id);
+      await expect(entry.locator('[aria-pressed=true]')).toHaveCount(1);
+    }
+    await panel.evaluate((el) => {
+      el.scrollTop = 0;
+    });
     await expect(page.getByRole('status')).toContainText('Currently in');
-    await expect(list(page)).toHaveAttribute('data-before', 'false');
     expect(
       await page.evaluate(() => document.scrollingElement?.scrollTop)
     ).toBe(0);
     await expect(map(page)).toBeInViewport();
+  });
+
+  test(`reading line uses the lesser of 31% and 114px at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 720 });
+    await openPage(page);
+    for (const offset of [-3, 3, -3]) {
+      await scrollToJourney(page, 'guangzhou-2026-08', offset);
+      await expect(
+        stop(page, offset < 0 ? 'lazise-2026-10' : 'guangzhou-2026-08')
+      ).toHaveAttribute('aria-pressed', 'true');
+    }
   });
 }
 
@@ -246,12 +289,12 @@ test('resizing text preserves a visit reached by free scrolling', async ({
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openPage(page);
-  const scroller = list(page);
-  await scrollToVisit(page, 'goreme-2025-05');
-  const selected = row(page, 'goreme-2025-05').getByRole('button');
-  const offset = () => scroller.evaluate((el) => el.scrollTop);
+  await scrollToJourney(page, 'goreme-2025-05');
+  const selected = stop(page, 'goreme-2025-05');
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
+  const offset = () => list(page).evaluate((el) => el.scrollTop);
   const before = await offset();
-  const zoom = await page.addStyleTag({ content: 'html { font-size: 200% }' });
+  const zoom = await page.addStyleTag({ content: 'html {font-size:200%}' });
   await expect.poll(offset).toBeGreaterThan(before);
   await expect(selected).toHaveAttribute('aria-pressed', 'true');
   const enlarged = await offset();
@@ -260,41 +303,16 @@ test('resizing text preserves a visit reached by free scrolling', async ({
   await expect(selected).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('larger reading text keeps the selected visit, year and pin in view', async ({
+test('larger text and short landscape preserve the selected stop and pin', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openPage(page);
-  const visit = row(page, 'mount-maunganui-2024-10').getByRole('button');
+  const visit = stop(page, 'mount-maunganui-2024-10');
   await visit.press('Enter');
-  const title = page.getByRole('heading', { level: 1 });
-  const original = await title.evaluate((el) => getComputedStyle(el).fontSize);
   for (const scale of [1.25, 1.5, 2]) {
-    await page.addStyleTag({ content: `html { font-size: ${scale * 100}% }` });
-    await expect(visit.getByText('Mount Maunganui')).toHaveCSS(
-      'font-size',
-      `${19 * scale}px`
-    );
-    await expect(visit.locator('time')).toHaveCSS(
-      'font-size',
-      `${13 * scale}px`
-    );
-    await expect(
-      page.locator('[aria-label="Travel history"] > [aria-hidden]')
-    ).toHaveCSS('font-size', `${15 * scale}px`);
-    await expect(page.getByRole('status').locator('p')).toHaveCSS(
-      'font-size',
-      `${15 * scale}px`
-    );
-    await expect(title.locator('span')).toHaveCSS(
-      'font-size',
-      `${14 * scale}px`
-    );
-    await expect(title).toHaveCSS('font-size', original);
-    await expect(page.locator('footer a')).toHaveCSS(
-      'font-size',
-      `${12 * scale}px`
-    );
+    await page.addStyleTag({ content: `html {font-size:${scale * 100}%}` });
+    await expect(visit).toHaveCSS('font-size', `${17 * scale}px`);
   }
   for (const [width, height] of [
     [390, 844],
@@ -308,87 +326,13 @@ test('larger reading text keeps the selected visit, year and pin in view', async
     await page.setViewportSize({ width, height });
     await expect(visit).toBeFocused();
     await expect(visit).toHaveAttribute('aria-pressed', 'true');
+    await expect(visit).toBeInViewport();
     await expect(map(page).locator('[data-selected-pin]')).toBeVisible();
-    if (width === 320 && height === 256) {
-      // With double-sized text the atlas is now taller than the screen.
-      // The full map gets the top of the page and the list follows it.
-      await expect(map(page).locator('[data-travelling-cat]')).toBeVisible();
-      await expect
-        .poll(() =>
-          page.getByRole('status').evaluate((details) => {
-            const history = document.querySelector(
-              '[aria-label="Travel history"]'
-            );
-            return (
-              history &&
-              details.getBoundingClientRect().bottom <=
-                history.getBoundingClientRect().top
-            );
-          })
-        )
-        .toBe(true);
-    }
     await expect
       .poll(() =>
-        visit.evaluate((button) => {
-          const list = button.closest<HTMLElement>('[data-before]');
-          if (!list) throw Error('Missing history');
-          const box = list.getBoundingClientRect();
-          const focused = button.getBoundingClientRect();
-          const year = list.previousElementSibling?.getBoundingClientRect();
-          const style = getComputedStyle(list);
-          return (
-            year &&
-            focused.top >= year.bottom &&
-            focused.bottom <=
-              box.bottom - parseFloat(style.scrollPaddingBottom) + 1 &&
-            list.scrollWidth <= list.clientWidth
-          );
-        })
+        list(page).evaluate((list) => list.scrollWidth - list.clientWidth)
       )
-      .toBe(true);
-  }
-  await page.keyboard.press('End');
-  await expect(list(page).getByRole('button').last()).toBeFocused();
-  await page.keyboard.press('Home');
-  await expect(page.getByRole('status')).toContainText('Currently in');
-});
-
-test('compact history keeps city names whole and leaves room for keyboard focus', async ({
-  page,
-}) => {
-  await openPage(page);
-  await page.evaluate(() => document.fonts.ready);
-  const visit = row(page, 'guangzhou-2026-08').getByRole('button');
-  await visit.press('Enter');
-  for (const [width, height] of [
-    [402, 350],
-    [320, 256],
-    [480, 320],
-    [568, 320],
-    [390, 844],
-    [1440, 900],
-  ]) {
-    await page.setViewportSize({ width, height });
-    await expect(visit).toBeFocused();
-    const bounds = await visit.evaluate((button) => {
-      const city = button.querySelector('span span');
-      const month = button.querySelector('time');
-      if (!city || !month) throw new Error('Missing visit labels');
-      const text = document.createRange();
-      text.selectNodeContents(city);
-      return {
-        lines: text.getClientRects().length,
-        dotInset: parseFloat(getComputedStyle(button, '::before').left),
-        monthInset:
-          button.getBoundingClientRect().right -
-          month.getBoundingClientRect().right,
-      };
-    });
-    expect(bounds.lines, String(width)).toBe(1);
-    // Keep both marks clear of the 2px inset outline.
-    expect(bounds.dotInset).toBeGreaterThan(2);
-    expect(bounds.monthInset).toBeGreaterThan(2);
+      .toBe(0);
   }
 });
 
@@ -415,82 +359,31 @@ test('forced colors distinguish the selected pin from the wall and other pins', 
   }
 });
 
-test('landscape geography stays out from behind twilight month labels', async ({
+test('selected journey resists residual scrolling until interrupted', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 480, height: 320 });
-  await page.clock.setFixedTime(new Date('2026-12-14T19:03:00+08:00'));
   await openPage(page);
-  // Compare both crops against the same wall, after the initial still swaps out.
+  await stop(page, 'busan-2026-05').click();
+  await list(page).evaluate((el) => {
+    el.scrollTop += 8;
+  });
   await expect(page.locator('[data-atlas]')).toHaveAttribute(
-    'data-rendered',
-    ''
+    'data-pace',
+    /fast|slow/
   );
-  await row(page, 'guangzhou-2026-08').getByRole('button').press('Enter');
-  await expect(map(page).locator('[data-travelling-cat]')).toBeVisible();
-  const month = row(page, 'aewol-2026-05').locator('time');
-  await expect(month).toBeInViewport({ ratio: 1 });
-  // The wall should be the only background under this date, even over land.
-  const visible = await month.screenshot();
-  const withoutMap = await month.screenshot({
-    style: '[data-travel-map] { opacity: 0 !important; }',
-  });
-  expect(visible.equals(withoutMap)).toBe(true);
-});
-
-test('returning to Singapore uncovers the year before the next scroll frame', async ({
-  page,
-}) => {
-  const start = new Date('2026-12-14T12:30:00+08:00');
-  await page.clock.install({ time: start });
-  await page.clock.pauseAt(new Date(+start + 1000));
-  await openPage(page);
-  const scroller = list(page);
-  for (const key of ['Home', 'Enter']) {
-    await scroller.getByRole('button').first().press('End');
-    // Native scroll events can arrive after the first simulated frame.
-    await expect
-      .poll(async () => {
-        await page.clock.runFor(32);
-        return scroller.getAttribute('data-before');
-      })
-      .toBe('true');
-    if (key === 'Enter') await pressTab(page);
-    await page.keyboard.press(key);
-    await expect(scroller).toBeFocused();
-    expect(await scroller.getAttribute('data-before')).toBe('false');
-  }
-});
-
-test('increased text spacing keeps the country and map pin visible in short landscape', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 568, height: 232 });
-  await openPage(page);
-  await page.addStyleTag({
-    content: `
-      * { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; }
-      p { margin-bottom: 2em !important; }
-    `,
-  });
-  await row(page, 'mount-maunganui-2024-10').getByRole('button').press('Enter');
-  const status = page.getByRole('status');
-  for (const [width, height] of [
-    [568, 232],
-    [844, 301],
-    [320, 256],
-  ]) {
-    await page.setViewportSize({ width, height });
-    await expect(status).toContainText('Mount Maunganui');
-    await expect(status.getByText('New Zealand')).toBeInViewport({ ratio: 1 });
-    await expect(map(page).locator('[data-selected-pin]')).toBeVisible();
-    const clearance = await status.evaluate(
-      (el) =>
-        el.getBoundingClientRect().top -
-        (document.querySelector('header')?.getBoundingClientRect().bottom ?? 0)
-    );
-    expect(clearance).toBeGreaterThanOrEqual(32);
-  }
+  await expect(stop(page, 'busan-2026-05')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  await scrollToJourney(page, 'goreme-2025-05');
+  await expect(stop(page, 'goreme-2025-05')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  await expect(page.locator('[data-atlas]')).toHaveAttribute(
+    'data-pace',
+    'idle'
+  );
 });
 
 test('keyboard focus stays clear of the history fades', async ({ page }) => {
@@ -507,10 +400,12 @@ test('keyboard focus stays clear of the history fades', async ({ page }) => {
           const rect = el.getBoundingClientRect();
           const target = document.activeElement?.getBoundingClientRect();
           if (!target) return false;
+          const style = getComputedStyle(el);
           return (
-            target.top >= rect.top + (el.dataset.before === 'true' ? 38 : 6) &&
+            target.top >=
+              rect.top + parseFloat(style.getPropertyValue('--fade-top')) &&
             target.bottom <=
-              rect.bottom - (el.dataset.after === 'true' ? 23 : 0)
+              rect.bottom - parseFloat(style.getPropertyValue('--fade-bottom'))
           );
         })
       )
@@ -519,32 +414,30 @@ test('keyboard focus stays clear of the history fades', async ({ page }) => {
   await page.keyboard.press('Enter');
   await checkFocus();
   for (const direction of ['forward', 'backward'] as const) {
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 18; i++) {
       await pressTab(page, direction);
       await checkFocus();
+      await expect(page.getByRole('status')).toContainText('Currently in');
     }
   }
   await page.keyboard.press('End');
   await checkFocus();
 });
 
-test('refreshes cached positions after resizing and changing text spacing', async ({
+test('recomputes the reading line after text spacing changes', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await openPage(page);
-  await scrollToVisit(page, history[Math.floor(history.length / 2)].id);
   await page.setViewportSize({ width: 320, height: 844 });
+  await openPage(page);
   await page.addStyleTag({
     content:
-      '[data-visit] button { line-height: 1.5; letter-spacing: .12em; word-spacing: .16em; }',
+      '* { line-height:1.5 !important;letter-spacing:.12em!important; word-spacing:.16em!important; } p { margin-bottom:2em!important }',
   });
-  for (const visit of history.slice(-3)) await scrollToVisit(page, visit.id);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  for (const visit of history.slice(1, 4)) await scrollToVisit(page, visit.id);
-  expect(await page.evaluate(() => document.scrollingElement?.scrollTop)).toBe(
-    0
-  );
+  for (const id of ['perth-2025-10', 'paris-2017-07', 'tallinn-2016-09']) {
+    await scrollToJourney(page, id);
+    await expect(stop(page, id)).toHaveAttribute('aria-pressed', 'true');
+    await expect(stop(page, id)).toBeInViewport();
+  }
 });
 
 test('forwards wheel and touch gestures from the map while preserving browser gestures', async ({
@@ -571,6 +464,28 @@ test('forwards wheel and touch gestures from the map while preserving browser ge
     cancelable: true,
   });
   expect(await list(page).evaluate((el) => el.scrollTop)).toBe(before);
+  // A second finger hands control back to the browser for pinch zoom.
+  const pinchAllowed = await map(page).evaluate((element) => {
+    const touches = [
+      { clientX: 180, clientY: 300 },
+      { clientX: 220, clientY: 180 },
+    ];
+    for (const type of ['touchstart', 'touchmove', 'touchend']) {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'touches', {
+        value:
+          type === 'touchstart'
+            ? touches.slice(0, 1)
+            : type === 'touchmove'
+              ? touches
+              : [],
+      });
+      if (!element.dispatchEvent(event)) return false;
+    }
+    return true;
+  });
+  expect(pinchAllowed).toBe(true);
+  expect(await list(page).evaluate((el) => el.scrollTop)).toBe(before);
   // Exercise touch handling even on desktop Firefox, which has no Touch constructor.
   await map(page).evaluate((element) => {
     for (const [type, touches] of [
@@ -594,24 +509,17 @@ test('forwards wheel and touch gestures from the map while preserving browser ge
 test('updates selection when rows resize in the same frame as a scroll', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
   await openPage(page);
-  const target = history[Math.floor(history.length / 2)];
-  await row(page, target.id).evaluate((element) => {
-    const scroller = element.closest<HTMLElement>(
-      '[aria-label="Scrollable travel history"]'
-    );
-    if (!scroller) throw new Error('Missing travel list');
-    for (const button of scroller.querySelectorAll('button'))
+  const id = 'perth-2025-10';
+  await row(page, id).evaluate((el) => {
+    const list = el.closest('main');
+    const entry = el.closest<HTMLElement>('[data-trip]');
+    if (!list || !entry) throw Error('Missing journey');
+    for (const button of list.querySelectorAll('button'))
       button.style.minHeight = '120px';
-    const bounds = element.getBoundingClientRect();
-    scroller.scrollTop +=
-      bounds.top - scroller.getBoundingClientRect().top - 32;
+    list.scrollTop = entry.offsetTop - 32;
   });
-  await expect(row(page, target.id).getByRole('button')).toHaveAttribute(
-    'aria-pressed',
-    'true'
-  );
+  await expect(stop(page, id)).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('preloads the map only on whereabouts and renders the record without JavaScript', async ({
@@ -639,13 +547,15 @@ test('preloads the map only on whereabouts and renders the record without JavaSc
       'https://wentjun.com/whereabouts'
     );
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      current.city
+      'Whereabouts'
     );
     await expect(list(page).locator('[data-visit]')).toHaveCount(
       history.length
     );
     await expect(list(page).getByRole('button')).toHaveCount(0);
     await expect(row(page, history[0].id)).toContainText(history[0].city);
+    await expect(row(page, 'milan-2026-11')).toContainText('November 2026');
+    await expect(row(page, 'lazise-2026-10')).toContainText('October 2026');
     await expect(map(page).locator('noscript svg')).toBeVisible();
     const last = history[history.length - 1];
     await row(page, last.id).scrollIntoViewIfNeeded();

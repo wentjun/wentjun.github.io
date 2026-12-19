@@ -4,16 +4,14 @@
   --ink: color-mix(in srgb, #100f0e, black var(--dusk));
   --paper: color-mix(in srgb, #cedbd8, #abbfca var(--dusk));
   --accent: #88220f;
-  --muted: color-mix(in srgb, var(--ink) 83%, var(--paper));
   --rule: color-mix(in srgb, var(--ink) 16%, transparent);
-  --side: clamp(28px, 5.2vw, 100px);
-  --rail: clamp(260px, 22vw, 366px);
-  --gap: clamp(32px, 5.5vw, 112px);
-  --head: clamp(64px, 10svh, 88px);
-  --indent: 16px;
-  --row: 70px;
-  --year: 1.0625rem;
-  --title: clamp(62px, 8vw, 130px);
+  --side: clamp(26px, 5vw, 100px);
+  --bar: clamp(72px, 11svh, 116px);
+  --foot: clamp(100px, 12svh, 132px);
+  --read: clamp(325px, 34vw, 570px);
+  --offset: calc(var(--side) + var(--read) + 32px);
+  --soft: color-mix(in srgb, var(--ink) 78%, var(--paper));
+  font-optical-sizing: auto;
   color-scheme: light;
   font-family: var(--font-sans), Arial, sans-serif;
   position: relative;
@@ -52,7 +50,13 @@
   height: 100%;
   pointer-events: none;
   z-index: -1;
-  opacity: 0.53;
+  opacity: clamp(53%, calc(114% - var(--dusk)), 100%);
+  mask-image: linear-gradient(
+    to right,
+    #0009,
+    #0009 calc(var(--offset) - 12%),
+    #000 calc(var(--offset) + 18%)
+  );
 }
 .page::before {
   content: "";
@@ -64,6 +68,10 @@
   object-fit: cover;
   object-position: 50% var(--crop-y);
   visibility: hidden;
+}
+.page[data-dark]::before,
+.page[data-dark] .light {
+  opacity: clamp(53%, calc(91% - var(--dusk)), 91%);
 }
 .page[data-rendered]::before {
   visibility: hidden;
@@ -96,6 +104,11 @@
   font: inherit;
   color: inherit;
   cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  letter-spacing: inherit;
+  min-height: 44px;
 }
 .page :is(a, button, [tabindex]):focus-visible {
   outline: 2px solid var(--ink);
@@ -118,129 +131,417 @@
 .skip:focus {
   transform: none;
 }
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.page :is(button, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
 .header,
-.main,
-.footer {
-  margin-inline: var(--side);
-  pointer-events: none;
-  position: relative;
-  z-index: 2;
-}
-.header a,
-.history,
-.footer > * {
-  pointer-events: auto;
-}
-.header {
+.edge {
+  position: absolute;
+  left: var(--side);
+  right: var(--side);
   display: flex;
   align-items: center;
-  min-height: var(--head);
+  letter-spacing: -0.02em;
+  z-index: 4;
+  pointer-events: none;
+}
+.header {
+  top: 0;
+  height: var(--bar);
 }
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  font-weight: 740;
-  font-size: 1.625rem;
-  letter-spacing: -0.04em;
+  gap: 10px;
   min-height: 44px;
-}
-.main {
-  padding-top: clamp(12px, 3svh, 42px);
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-.explorer {
-  display: grid;
-  grid-template-columns: var(--rail) minmax(0, 1fr);
-  gap: var(--gap);
-  flex: 1;
-  min-height: 0;
-  padding-bottom: 16px;
-}
-.mapColumn {
-  grid-column: 2;
-  grid-row: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: end;
-  padding-bottom: 2svh;
-  min-width: 0;
-}
-.detail {
-  container-type: inline-size;
-}
-.status {
-  overflow-wrap: anywhere;
-  /* Keep the viewport contribution at the default 16px root and let
-     the reading size grow with the visitor's font preference. */
-  font-size: clamp(1rem, 1.34vw + 1rem - 16px, 1.5rem);
-  letter-spacing: -0.025em;
-  font-weight: 460;
-}
-.detail h1 {
-  font-size: var(--title);
-  margin: 10px 0 0 -0.034em;
-  line-height: 0.99;
-  font-weight: 725;
+  font-size: clamp(1.2rem, 1.86vw, 1.9rem);
+  font-weight: 730;
   letter-spacing: -0.04em;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  pointer-events: auto;
 }
-.detail h1[data-long] {
-  font-size: min(var(--title), 11cqi);
+.brand svg {
+  transform: rotate(180deg);
+  width: 19px;
 }
-.placeTitle > .country {
-  display: block;
-  font-size: clamp(0.9375rem, 1.28vw + 0.9375rem - 15px, 1.25rem);
-  margin-top: 12px;
-  line-height: 1.2;
-  min-height: 1.2em;
-  font-weight: 400;
-  letter-spacing: -0.02em;
-  padding-left: 0.1em;
-  color: var(--muted);
+.edge {
+  bottom: 0;
+  height: var(--foot);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
-.detail .note {
-  font-size: 0.875rem;
-  margin-top: 12px;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-.footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  column-gap: 12px;
-  min-height: 54px;
-  padding-bottom: 8px;
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-.footer a,
-.footer .return {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-}
-.footer .return {
-  margin-right: auto;
-  font-size: 0.9375rem;
-  font-weight: 560;
-  color: var(--ink);
-  background: none;
-  padding: 0;
-  border: none;
+.edge .return {
+  pointer-events: auto;
+  color: var(--accent);
+  font-weight: 620;
 }
 .page a:hover,
-.footer .return:hover {
+.page :where(button:hover) {
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 0.23em;
+}
+.journeys {
+  position: absolute;
+  left: calc(var(--side) - 18px);
+  width: calc(var(--read) + 36px);
+  top: var(--bar);
+  bottom: var(--foot);
+  padding: 10px 18px var(--tail, 3rem);
+  overflow: auto;
+  overflow-anchor: none;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  scroll-padding-block: 20px 40px;
+  --fade-top: 10px;
+  --fade-bottom: 46px;
+  mask-image: linear-gradient(
+    transparent,
+    black var(--fade-top),
+    black calc(100% - var(--fade-bottom)),
+    transparent
+  );
+}
+.journeys::-webkit-scrollbar {
+  display: none;
+}
+.entry,
+.home {
+  padding-block: clamp(14px, 2.25svh, 32px) clamp(19px, 2.75svh, 36px);
+  border-bottom: 1px solid var(--rule);
+}
+.entryHead,
+.home {
+  display: flex;
+  align-items: baseline;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.home {
+  padding-top: 0;
+  gap: 0 12px;
+}
+.journeys h2 {
+  position: relative;
+  font-size: clamp(1.65rem, 2.4vw, 2.8rem);
+  font-weight: 640;
+  line-height: 1.09;
+  letter-spacing: -0.04em;
+  max-width: 100%;
+  min-width: 0;
+}
+.home h2 {
+  font-size: clamp(1.5rem, 2.4vw, 2.8rem);
+  line-height: 1.1;
+}
+.entryHead :is(time, .range),
+.home > span {
+  font-size: clamp(0.875rem, 1.12vw, 1.18rem);
+  color: var(--soft);
+  font-weight: 430;
+  letter-spacing: -0.014em;
+}
+.journeys h2 button {
+  text-align: left;
+  text-wrap: balance;
+  max-width: 100%;
+}
+.entry:not([data-countries="1"]) .entryHead {
+  row-gap: 0.32rem;
+}
+.entry:not([data-countries="1"]) h2 {
+  font-size: clamp(1.32rem, 1.9vw, 2rem);
+  line-height: 1.14;
+}
+.journeys [data-current="true"] h2 {
+  color: var(--accent);
+}
+.journeys [data-current="true"] h2::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: calc(50% - 0.11em);
+  background: var(--accent);
+  width: 0.22em;
+  height: 0.22em;
+  border-radius: 50%;
+}
+.places {
+  font-size: clamp(1.14rem, 1.53vw, 1.66rem);
+  line-height: 1.63;
+  letter-spacing: -0.02em;
+  margin-top: 7px;
+}
+.places .stop,
+.memory .remember {
+  display: inline;
+  min-height: 0;
+  text-align: left;
+  max-width: 100%;
+  vertical-align: baseline;
+}
+.places .stop {
+  font-weight: 490;
+}
+.together {
+  display: inline-block;
+  max-width: 100%;
+}
+.residenceLine {
+  display: flex;
+  align-items: baseline;
+  gap: 0 0.38em;
+  flex-wrap: wrap;
+}
+.marker,
+.places time {
+  color: var(--soft);
+  font-size: 0.86em;
+  font-weight: 430;
+  letter-spacing: -0.015em;
+}
+.marker > span {
+  margin-right: 0.12em;
+}
+.entry .memory,
+.entry .note {
+  font-weight: 435;
+  color: var(--soft);
+  font-size: clamp(1rem, 1.25vw, 1.4rem);
+  letter-spacing: -0.012em;
+  line-height: 1.5;
+  margin: 0.9em 0 0;
+  text-wrap: pretty;
+  max-width: 40ch;
+  overflow-wrap: anywhere;
+}
+.memory .remember {
+  font-weight: 580;
+  text-decoration-line: underline;
+  text-underline-offset: 0.19em;
+  text-decoration-thickness: 1px;
+}
+.entry[data-current="true"] .remember {
+  color: var(--accent);
+}
+.places .stop[aria-pressed="true"] {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  text-decoration-thickness: 2px;
+}
+@media (hover: hover) {
+  .journeys button:hover {
+    color: var(--accent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .journeys h2 button,
+  .memory .remember {
+    transition: color 0.24s ease;
+  }
+}
+@media (max-width: 910px) {
+  .page {
+    --bar: 62px;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait),
+  (max-width: 560px) and (min-height: 490px) {
+  .page {
+    --side: 5.6vw;
+    --offset: 0px;
+    --foot: calc(
+      clamp(72px, 9svh, 86px) +
+      env(safe-area-inset-bottom, 0px) +
+      clamp(0px, 3.75rem - 60px, 15px)
+    );
+    --south-size: calc(var(--foot) + clamp(45svh, 50svh - 24px, 48svh));
+  }
+  .page::before,
+  .light {
+    mask-image: linear-gradient(
+      to bottom,
+      #000 0%,
+      #000 calc(100% - var(--south-size) - 12svh),
+      #0009 calc(100% - var(--south-size) + 4svh)
+    );
+  }
+  .journeys {
+    top: calc(100% - var(--south-size));
+    width: auto;
+    right: calc(var(--side) - 18px);
+  }
+  .journeys [data-current="true"] h2::before {
+    left: -12px;
+  }
+  .entryHead {
+    gap: 3px;
+  }
+  .entryHead h2 {
+    font-size: clamp(1.36rem, 6.45vw, 1.7rem);
+  }
+  .home {
+    padding-bottom: 10px;
+  }
+}
+@media (max-width: 760px), (max-height: 540px), (pointer: coarse) {
+  .journeys {
+    --fade-top: 16px;
+    --fade-bottom: 30px;
+    scroll-padding-block: calc(var(--fade-top) + 6px)
+      calc(var(--fade-bottom) + 6px);
+    padding-top: calc(var(--fade-top) + 5px);
+    overflow-wrap: anywhere;
+  }
+  .entry .places {
+    container-type: inline-size;
+    font-size: 1.0625rem;
+    line-height: 1.3;
+    margin-block: 0;
+  }
+  .entry .memory {
+    margin-top: 2px;
+    line-height: 1.35;
+  }
+  .places .together:has(button) {
+    white-space: nowrap;
+    position: relative;
+    min-width: 44px;
+    vertical-align: top;
+  }
+  .places .together:has(.marker) {
+    white-space: normal;
+  }
+  .entry .stop,
+  .entry .memory .remember {
+    display: inline-block;
+    min-height: 44px;
+    overflow-wrap: anywhere;
+    touch-action: manipulation;
+  }
+  .together .stop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .entry button:focus-visible {
+    outline-offset: 0;
+  }
+  .entry .stop {
+    white-space: normal;
+  }
+  .places .together:not(:last-child) .stop {
+    max-width: calc(100cqi - 0.3em);
+  }
+  .entry {
+    padding-block: 9px 11px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .page {
+    --bar: max(48px, 1.5rem);
+    --foot: calc(
+      70px +
+      clamp(0px, 3.75rem - 60px, 15px) +
+      env(safe-area-inset-bottom, 0px)
+    );
+    --side: 4vw;
+    --read: 40vw;
+    --offset: 47vw;
+  }
+  .brand {
+    font-size: 1rem;
+  }
+  .journeys {
+    --fade-top: 12px;
+    --fade-bottom: 22px;
+  }
+  .entry .places {
+    font-size: 1rem;
+  }
+  .entry {
+    padding-block: 6px 8px;
+  }
+  .home {
+    padding-bottom: 8px;
+  }
+  .entryHead h2,
+  .home h2 {
+    font-size: 1.3rem;
+  }
+  .entryHead :is(time, .range) {
+    font-size: 0.82rem;
+  }
+  .entry:not([data-countries="1"]) h2 {
+    font-size: 1.125rem;
+  }
+  .entry .memory {
+    font-size: 0.9rem;
+  }
+}
+@media (max-width: 590px) and (orientation: landscape) {
+  .brand {
+    font-size: 0.9rem;
+    gap: 5px;
+  }
+  .entryHead {
+    gap: 0;
+  }
+  .entryHead h2 {
+    font-size: 1.1rem;
+  }
+  .entryHead :is(time, .range) {
+    font-size: 0.78rem;
+  }
+}
+@media (max-width: 370px) {
+  .brand {
+    font-size: 1rem;
+    gap: 4px;
+  }
+  .brand svg {
+    width: 15px;
+  }
+}
+@media (forced-colors: active) {
+  .journeys [data-current="true"] h2::before {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
 }
 
+/* Temporary bounds for the SVG map while the journal owns the left column. */
+.boundary {
+  position: absolute;
+  left: calc(var(--side) + var(--read) + 36px);
+  right: 0;
+  bottom: var(--foot);
+}
+@media (max-width: 760px) and (orientation: portrait),
+  (max-width: 560px) and (min-height: 490px) {
+  .boundary {
+    left: 0;
+    bottom: var(--south-size);
+  }
+  .page .geography,
+  .page .map noscript {
+    mask-image: linear-gradient(
+      0deg,
+      transparent var(--south-size),
+      black calc(var(--south-size) + 6%)
+    );
+  }
+}
 .mapSection,
 .map,
 .geography,
@@ -267,13 +568,13 @@
   mask-image:
     linear-gradient(
       180deg,
-      transparent calc(var(--head) * 0.45),
-      black calc(var(--head) + 45px)
+      transparent calc(var(--bar) * 0.45),
+      black calc(var(--bar) + 45px)
     ),
     linear-gradient(
       90deg,
-      transparent calc(var(--side) + var(--rail) - 25px),
-      black calc(var(--side) + var(--rail) + 170px)
+      transparent calc(var(--side) + var(--read) + 8px),
+      black calc(var(--side) + var(--read) + 170px)
     ),
     linear-gradient(
       0deg,
@@ -367,375 +668,12 @@
   stroke-width: 1.7;
   stroke-linecap: round;
 }
-.history {
-  grid-column: 1;
-  grid-row: 1;
-  min-height: 0;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  margin-left: calc(-1 * var(--indent));
-  container-type: inline-size;
-}
-.historyScroll {
-  /* Reserve the pinned heading's line and bottom padding above the fade. */
-  --year-space: max(32px, var(--year) * 1.4 + 8px);
-  --fade-size: 7px;
-  --readable-start: calc(var(--year-space) + var(--fade-size));
-  --fade: 0px;
-  --end: 0px;
-  min-height: 0;
-  flex: 1;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-  scroll-padding-top: var(--readable-start);
-  scroll-padding-bottom: var(--end);
-  overflow-anchor: none;
-  mask-image: linear-gradient(
-    to bottom,
-    transparent var(--fade),
-    black calc(var(--fade) + var(--fade-size)),
-    black calc(100% - var(--end)),
-    transparent
-  );
-}
-.historyScroll[data-before="true"] {
-  --fade: var(--year-space);
-}
-.historyScroll[data-after="true"] {
-  --end: 24px;
-}
-.historyScroll::after {
-  content: "";
-  display: block;
-  height: var(--story-tail, 0px);
-}
-.historyScroll::-webkit-scrollbar {
-  width: 0;
-  height: 0;
-}
-.year {
-  position: relative;
-}
-.year + .year {
-  margin-top: 24px;
-}
-.year + .year::before {
-  content: "";
-  position: absolute;
-  left: var(--indent);
-  right: 0;
-  top: -12px;
-  height: 1px;
-  background: var(--rule);
-}
-.year h2,
-.floatingYear {
-  padding: 0 0 8px var(--indent);
-  font-size: var(--year);
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  font-weight: 620;
-  color: var(--muted);
-}
-.floatingYear {
-  position: absolute;
-  pointer-events: none;
-}
-/* The first visit needs room for its outline even at the top scroll stop. */
-.year:first-child h2 {
-  min-height: calc(var(--readable-start) + 2px);
-}
-.year ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.visit {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: var(--row);
-  width: 100%;
-  padding: 6px 8px 6px var(--indent);
-  border: 0;
-  background: transparent;
-  text-align: left;
-}
-.visitPlace {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.visitPlace > span:first-child {
-  font-size: 1.3125rem;
-  font-weight: 500;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
-}
-.visitPlace > span:last-child,
-.year time {
-  font-size: 0.875rem;
-  color: var(--muted);
-}
-.year time {
-  margin-left: auto;
-  flex-shrink: 0;
-}
-.year button[aria-pressed="true"]::before {
-  content: "";
-  position: absolute;
-  left: 4px;
-  top: calc(50% - 3px);
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-.year button[aria-pressed="true"] .visitPlace > span:first-child {
-  font-weight: 710;
-}
-@media (hover: hover) {
-  .year button[aria-pressed="false"]:hover .visitPlace > span:first-child {
-    text-decoration: underline;
-    text-underline-offset: 4px;
-    text-decoration-thickness: 1px;
-  }
-}
-/* Keep the return focus ring outside the scroller's edge fades. */
-.history:has(> .historyScroll:focus-visible) {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-.page .historyScroll:focus-visible {
-  outline: none;
-}
-.page .year button:focus-visible {
-  outline-offset: -2px;
-}
-
-@media (max-width: 1050px) {
-  .page {
-    --side: 32px;
-    --rail: 240px;
-    --gap: 36px;
-  }
-  .visitPlace > span:first-child {
-    font-size: 1.1875rem;
-  }
-}
-@media (max-width: 800px) {
-  .page {
-    --side: clamp(22px, 6.35vw, 40px);
-    --title: clamp(42px, 12.7vw, 72px);
-    --head: 60px;
-    --indent: 14px;
-    --row: 64px;
-    --year: 0.9375rem;
-  }
-  .brand {
-    font-size: 1.3125rem;
-    gap: 7px;
-  }
-  .brand svg {
-    width: 17px;
-  }
-  .visitPlace > span:last-child,
-  .year time {
-    font-size: 0.8125rem;
-  }
-  .status {
-    font-size: 0.9375rem;
-  }
-  .detail h1 {
-    margin-top: 7px;
-  }
-  .placeTitle > .country {
-    font-size: 0.875rem;
-    margin-top: 6px;
-  }
-  .footer {
-    min-height: 44px;
-    padding: 0;
-  }
-  .footer .return {
-    font-size: 0.875rem;
-  }
-}
-/* Follow the atlas's usable shape, including when enlarged text extends
-   a short page below the viewport. */
-@container atlas ((max-width: 800px) and (min-height: 501px)) or (
-  (max-width: 540px) and (orientation: portrait)
-) {
-  .main {
-    padding-top: 0;
-  }
-  .explorer {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1.05fr) minmax(0, 1fr);
-    gap: 19px;
-    padding-bottom: 0;
-  }
-  .mapColumn {
-    grid-column: 1;
-    grid-row: 1;
-    padding-bottom: 0;
-  }
-  .history {
-    grid-column: 1;
-    grid-row: 2;
-    padding-top: 10px;
-    border-top: 1px solid var(--rule);
-  }
-  .geography,
-  .map noscript {
-    mask-image:
-      linear-gradient(
-        180deg,
-        transparent calc(var(--head) * 0.7),
-        black calc(var(--head) + 40px)
-      ),
-      linear-gradient(
-        0deg,
-        transparent var(--lower, 60%),
-        black calc(var(--lower, 60%) + 13%)
-      );
-  }
-}
-@media (max-height: 670px) {
-  .page {
-    --head: 50px;
-    --title: clamp(34px, 8.7vw, 59px);
-    --row: 56px;
-    --year: 0.875rem;
-  }
-  .main {
-    padding-top: 4px;
-  }
-  .explorer {
-    padding-bottom: 0;
-    gap: 14px;
-  }
-  .mapColumn {
-    padding-bottom: 0;
-  }
-  .status {
-    font-size: 0.875rem;
-  }
-  .detail h1 {
-    margin-top: 4px;
-  }
-  .visitPlace > span:first-child {
-    font-size: 1.0625rem;
-  }
-  .visit {
-    padding-block: 3px;
-  }
-  .footer {
-    display: none;
-  }
-}
-@media (max-height: 500px) and (orientation: landscape) {
-  .page {
-    /* Leave space for the pinned year and one enlarged visit. */
-    min-height: 9rem;
-    --side: 24px;
-    --rail: clamp(28vw, 7.5rem, 42vw);
-    --gap: 24px;
-    --title: clamp(30px, 6.5vw, 53px);
-  }
-}
-@container atlas (max-height: 500px) and (orientation: landscape) {
-  .explorer {
-    gap: var(--gap);
-  }
-  .geography,
-  .map noscript {
-    mask-image:
-      linear-gradient(180deg, transparent 40px, black 83px),
-      linear-gradient(
-        90deg,
-        transparent calc(var(--side) + var(--rail)),
-        black 47vw
-      ),
-      linear-gradient(
-        0deg,
-        transparent var(--lower, 35%),
-        black calc(var(--lower, 35%) + 13%)
-      );
-  }
-}
-@media (max-width: 560px) and (orientation: landscape) {
-  .page {
-    /* The same visit may take an extra line in the narrow rail. */
-    min-height: 11rem;
-  }
-}
-@media (max-width: 400px), (max-width: 540px) and (orientation: portrait) {
-  .page {
-    min-height: 15rem;
-  }
-}
-/* If large text needs more than one screen, let the page scroll over
-   the map. The history retains its own scrolling and keyboard controls. */
-@container atlas (height > 100svh) {
-  .mapSection {
-    pointer-events: none;
-  }
-  .historyScroll {
-    overscroll-behavior: auto;
-  }
-}
-@container atlas (orientation: portrait) and (height < 17rem) {
-  .history {
-    padding-top: 4px;
-  }
-  .historyScroll[data-after="true"] {
-    --end: 8px;
-  }
-}
-/* Leave room for the pin and country when increased spacing wraps the title. */
-@container atlas (max-height: 340px) and (orientation: landscape) {
-  .detail h1 {
-    --title: clamp(18px, min(9cqi, 13svh), 6.5vw);
-  }
-}
-/* Give the city the full row before the month can split a word. */
-@container (width < 10.6875rem) {
-  .visit {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-content: center;
-    gap: 3px 6px;
-  }
-  .visitPlace {
-    display: contents;
-  }
-  .visitPlace > span:first-child {
-    grid-column: 1 / -1;
-  }
-}
-@container (width < 7.5rem) {
-  .visit {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .year time {
-    margin-left: 0;
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   .countryHighlight {
     transition: opacity 450ms ease;
   }
   .traveller {
     animation: settle 0.47s cubic-bezier(0.18, 0.72, 0.36, 1) both;
-  }
-  .detail h1 {
-    animation: reveal 0.2s ease-out;
   }
 }
 @keyframes settle {
@@ -750,12 +688,6 @@
   100% {
     translate: 0 0;
     opacity: 1;
-  }
-}
-@keyframes reveal {
-  from {
-    opacity: 0.6;
-    translate: 0 3px;
   }
 }
 @media (forced-colors: active) {
@@ -773,8 +705,5 @@
   .pin[data-selected-pin]::after {
     border-color: CanvasText;
     outline-color: Canvas;
-  }
-  .year button[aria-pressed="true"]::before {
-    background: Highlight;
   }
 }

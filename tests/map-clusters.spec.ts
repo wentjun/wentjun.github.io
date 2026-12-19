@@ -9,7 +9,7 @@ for (const [width, height] of [
   [844, 390],
   [1440, 900],
 ]) {
-  test(`passive pins and the cat stay between the header and title at ${width} × ${height}`, async ({
+  test(`passive pins and the cat stay clear of the journal at ${width} × ${height}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
@@ -32,11 +32,9 @@ for (const [width, height] of [
           .querySelector('header')
           ?.getBoundingClientRect();
         const detail = document
-          .querySelector('[role=status]')
+          .querySelector('[data-map-boundary]')
           ?.getBoundingClientRect();
-        const history = document
-          .querySelector('[aria-label="Travel history"]')
-          ?.getBoundingClientRect();
+        const history = document.querySelector('main')?.getBoundingClientRect();
         if (!header || !detail || !history)
           throw new Error('Missing reading surfaces');
         return Array.from(
@@ -63,8 +61,6 @@ for (const [width, height] of [
       await button.evaluate((el: HTMLButtonElement) => el.click());
       await expect(button).toHaveAttribute('aria-pressed', 'true');
       await expect(page.getByRole('status')).toContainText(visit.city);
-      // A wrapped title changes the map bounds on the next ResizeObserver
-      // delivery. Recheck the actual geometry while that update settles.
       await expect
         .poll(overlappingItems, {
           message: visit.id,
@@ -102,45 +98,38 @@ test('the keyboard reaches the oldest visit and returns home without leaving the
   page,
 }) => {
   await page.goto('/whereabouts');
-  const list = page.getByRole('region', { name: 'Scrollable travel history' });
-  await expect(page.locator('[data-travelling-cat]')).toBeVisible();
-  await list.getByRole('button').first().press('Enter');
-  await page.keyboard.press('End');
-  await expect(list.getByRole('button').last()).toBeFocused();
+  const list = page.getByRole('main', { name: 'Travel journal' });
+  const home = list.locator('[data-stop="singapore"]');
+  await home.press('End');
+  await expect(list.locator('[data-stop="stockholm-2016-08"]')).toBeFocused();
   await expect(page.getByRole('status')).toContainText('Stockholm');
-  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowLeft');
   await expect(page.getByRole('status')).toContainText('Gothenburg');
+  await page.keyboard.press('ArrowUp');
+  await expect(page.getByRole('status')).toContainText('Tallinn');
   await page.keyboard.press('Home');
-  await expect(list).toBeFocused();
+  await expect(home).toBeFocused();
   await expect(page.getByRole('status')).toContainText('Currently in');
   await page.keyboard.press('ArrowDown');
-  await expect(list.getByRole('button').first()).toBeFocused();
+  await expect(list.locator('[data-stop="lazise-2026-10"]')).toBeFocused();
   const back = page.getByRole('button', {
     name: 'Back to Singapore',
     exact: true,
   });
-  await expect(back).toHaveText('Singapore');
   await back.press('Enter');
   await expect(page.getByRole('status')).toContainText('Currently in');
-  await expect(back).toHaveCount(0);
-  await expect(list).toBeFocused();
-  await expect(
-    page.getByRole('region', { name: 'Travel history', exact: true })
-  ).toHaveCSS('outline-style', 'solid');
+  await expect(home).toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await expect(list.getByRole('button').first()).toBeFocused();
   await back.click();
-  await expect(list).toBeFocused();
+  await expect(home).toBeFocused();
   await expect(page.getByRole('status')).toContainText('Currently in');
 });
 
-test('arrows step from the focused visit after Tab and Shift+Tab', async ({
+test('arrows step from the visible focused stop after Tab and Shift+Tab', async ({
   page,
 }) => {
   await page.goto('/whereabouts');
-  await expect(page.locator('[data-travelling-cat]')).toBeVisible();
-  const list = page.getByRole('region', { name: 'Scrollable travel history' });
-  const rows = list.getByRole('button');
+  const rows = page.locator('[data-visit] button');
   const first = rows.nth(0);
   const second = rows.nth(1);
   const third = rows.nth(2);
@@ -148,12 +137,12 @@ test('arrows step from the focused visit after Tab and Shift+Tab', async ({
   await pressTab(page);
   await expect(second).toBeFocused();
   await expect(page.getByRole('status')).toContainText('Currently in');
-  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowRight');
   await expect(third).toBeFocused();
   await expect(third).toHaveAttribute('aria-pressed', 'true');
   await pressTab(page, 'backward');
   await expect(second).toBeFocused();
-  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowLeft');
   await expect(first).toBeFocused();
   await expect(first).toHaveAttribute('aria-pressed', 'true');
 });
