@@ -165,7 +165,7 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
       lastFast = -1000,
       direction = 0,
       timer = 0;
-    let guard: { index: number; origin: number } | null = null;
+    let guard: { index: number | null; origin: number } | null = null;
     const readAt = () => Math.min(list.clientHeight * 0.31, 114);
     const start = (i: number) => nodes[i].offsetTop;
     const clearances = () => {
@@ -258,6 +258,17 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
       set(id);
       reveal(id);
     }
+    function readingIndex(y: number) {
+      if (nodes.length === 1 || y <= Math.min(20, nodes[0].offsetHeight * 0.28))
+        return 0;
+      const focus = y + readAt();
+      let index = 1;
+      while (index < nodes.length - 1 && start(index + 1) <= focus) index++;
+      return index;
+    }
+    // Read the static journal before controls replace the inline dates.
+    // The scrollable tail for reaching the last journey isn't in place yet.
+    if (prev > 0) set(recall(readingIndex(prev)));
     function read() {
       const y = list.scrollTop,
         dy = y - prev;
@@ -283,14 +294,10 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
       setPace(now - lastFast < 155 ? 'fast' : 'slow');
       clearTimeout(timer);
       timer = window.setTimeout(quiet, 155);
-      let index = 0;
-      if (nodes.length > 1 && y > Math.min(20, nodes[0].offsetHeight * 0.28)) {
-        const focus = y + readAt();
-        index = 1;
-        while (index < nodes.length - 1 && start(index + 1) <= focus) index++;
-        if (y + list.clientHeight >= list.scrollHeight - 2)
-          index = nodes.length - 1;
-      }
+      const index =
+        y + list.clientHeight >= list.scrollHeight - 2
+          ? nodes.length - 1
+          : readingIndex(y);
       if (guard) {
         const delta = y - guard.origin;
         // Ignore trackpad residue following an explicit choice. A deliberate
@@ -301,8 +308,9 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
         )
           return;
         if (
-          (delta > 0 && index < guard.index) ||
-          (delta < 0 && index > guard.index)
+          guard.index !== null &&
+          ((delta > 0 && index < guard.index) ||
+            (delta < 0 && index > guard.index))
         )
           return;
         guard = null;
@@ -320,6 +328,10 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
         list.scrollTop + (top < 0 ? top : Math.max(0, Math.min(top, bottom))),
         rowOf(live)
       );
+      // After Tab leaves the selected city behind, allow either direction.
+      // Keep the distance threshold for WebKit's small post-focus scroll.
+      const selected = button(live);
+      if (guard && selected && !inView(selected)) guard.index = null;
     }
     list.addEventListener(
       'focusin',

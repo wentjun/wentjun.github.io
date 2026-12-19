@@ -1,5 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import travel from '../content/travel.json';
+import Journal from '../src/components/whereabouts/journal';
+import { buildJourneys } from '../src/components/whereabouts/journeys';
+import { useTravelStory } from '../src/components/whereabouts/use-travel-story';
 import { pressTab } from './keyboard';
 
 const history = [...travel.visits].sort((a, b) =>
@@ -119,6 +124,51 @@ test('keeps every visit searchable, grouped with its own date and country', asyn
       )
     ).toBe('stockholm-2016-08');
   }
+});
+
+const noteVisit = {
+  id: 'oslo-2022-04',
+  month: '2022-04',
+  city: 'Oslo',
+  country: 'Norway',
+  latitude: 59.91,
+  longitude: 10.75,
+  note: 'Rain & <b>snow</b>',
+};
+const groups = buildJourneys([noteVisit]);
+function JournalFixture({
+  interactive,
+  selectedId,
+}: {
+  interactive: boolean;
+  selectedId: string;
+}) {
+  const reader = useTravelStory(groups, current);
+  return createElement(Journal, {
+    groups,
+    reader: { ...reader, selectedId },
+    currentMonth: '2026-12',
+    interactive,
+  });
+}
+
+test('renders a note as plain text in static and selected visits only', async ({
+  page,
+}) => {
+  const render = (interactive: boolean, selectedId: string) =>
+    page.setContent(
+      renderToStaticMarkup(
+        createElement(JournalFixture, { interactive, selectedId })
+      )
+    );
+  await render(false, current.id);
+  await expect(row(page, noteVisit.id)).toContainText(noteVisit.note);
+  await render(true, current.id);
+  await expect(list(page)).not.toContainText(noteVisit.note);
+  await render(true, noteVisit.id);
+  await expect(
+    list(page).getByText(noteVisit.note, { exact: true })
+  ).toBeVisible();
 });
 
 for (const visit of history) {
@@ -277,6 +327,38 @@ for (const width of [390, 1440]) {
     }
   });
 }
+
+test('wheel scrolling follows the journal after Tab leaves the selection offscreen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPage(page);
+  const home = stop(page, current.id);
+  await home.press('Enter');
+  const perth = stop(page, 'perth-2025-10');
+  for (
+    let i = 0;
+    i < 40 && !(await perth.evaluate((el) => el === document.activeElement));
+    i++
+  )
+    await pressTab(page);
+  await expect(perth).toBeFocused();
+  await expect(perth).toBeInViewport();
+  await expect(home).not.toBeInViewport();
+  await expect(home).toHaveAttribute('aria-pressed', 'true');
+  const guangzhou = stop(page, 'guangzhou-2026-08');
+  const delta = await guangzhou.evaluate((el) => {
+    const entry = el.closest<HTMLElement>('[data-trip]');
+    const main = el.closest('main');
+    if (!entry || !main) throw new Error('Missing journey');
+    return entry.offsetTop - main.scrollTop - 50;
+  });
+  expect(delta).toBeLessThan(-48);
+  await page.mouse.move(195, 230);
+  await page.mouse.wheel(0, delta);
+  await expect(guangzhou).toBeInViewport();
+  await expect(guangzhou).toHaveAttribute('aria-pressed', 'true');
+});
 
 test('text reflow follows free scrolling away from an old keyboard focus', async ({
   page,
@@ -764,9 +846,11 @@ test('a wide caption clears the journal text in side-by-side layout', async ({
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(480);
 });
 
-test('the journal holds its position as plain text becomes controls', async ({
-  page,
-}) => {
+async function withStaticJournal<T>(
+  page: Page,
+  dates: 'collapsed' | 'inline',
+  inspect: () => Promise<T>
+) {
   await page.setViewportSize({ width: 390, height: 844 });
   let release = () => {};
   const ready = new Promise<void>((resolve) => {
@@ -776,28 +860,60 @@ test('the journal holds its position as plain text becomes controls', async ({
     await ready;
     await route.continue();
   });
-  const entries = list(page).locator('[data-entry]');
-  const positions = () =>
-    entries.evaluateAll((els) =>
-      els.slice(0, 4).map((el) => Math.round(el.getBoundingClientRect().top))
-    );
-  let before: number[];
   try {
     await page.goto('/whereabouts', { waitUntil: 'commit' });
     await expect(row(page, 'venice-2026-11')).toBeVisible();
+    if (dates === 'collapsed') {
+      // Keep the initial layout even on a busy worker.
+      await page.addStyleTag({
+        content: 'main { animation: none !important }',
+      });
+    }
+    await expect(
+      row(page, 'venice-2026-11').locator('time').locator('..')
+    ).toHaveCSS('position', dates === 'collapsed' ? 'absolute' : 'static');
     await list(page).evaluate((el) =>
       document.fonts
         .load(`17px ${getComputedStyle(el).fontFamily}`)
         .then(() => true)
     );
     await expect(list(page).getByRole('button')).toHaveCount(0);
-    before = await positions();
+    return await inspect();
   } finally {
     release();
   }
+}
+
+test('the journal holds its position as plain text becomes controls', async ({
+  page,
+}) => {
+  const entries = list(page).locator('[data-entry]');
+  const positions = () =>
+    entries.evaluateAll((els) =>
+      els.slice(0, 4).map((el) => Math.round(el.getBoundingClientRect().top))
+    );
+  const before = await withStaticJournal(page, 'collapsed', positions);
   await expect(stop(page, 'venice-2026-11')).toBeVisible();
   expect(await positions()).toEqual(before);
 });
+
+for (const dates of ['collapsed', 'inline'] as const) {
+  test(`hydration keeps the journey scrolled to with ${dates} dates`, async ({
+    page,
+  }) => {
+    const id = 'paris-2017-07';
+    await withStaticJournal(page, dates, async () => {
+      await scrollToJourney(page, id);
+      await expect(row(page, id)).toBeInViewport();
+    });
+    await expect(stop(page, id)).toHaveAttribute('aria-pressed', 'true');
+    await expect(stop(page, id)).toBeInViewport();
+    await expect(map(page).locator('[data-selected-pin]')).toHaveAttribute(
+      'data-place',
+      id
+    );
+  });
+}
 
 test('rotating after a date jump keeps focus without resize loops', async ({
   page,
