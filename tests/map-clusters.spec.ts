@@ -18,6 +18,17 @@ for (const [width, height] of [
     const cat = page.locator('[data-keeper]');
     await expect(cat).toBeVisible();
     const resting = await cat.boundingBox();
+    if (width < height) {
+      const control = await page.locator('footer button').boundingBox();
+      const link = await page.locator('header a').boundingBox();
+      const top = await page.locator('[data-journal-top]').boundingBox();
+      if (!control || !link || !top) throw new Error('Missing phone layout');
+      expect(control.x).toBeGreaterThan(link.x + link.width);
+      expect(control.y).toBeGreaterThanOrEqual(0);
+      expect(control.y + control.height).toBeLessThanOrEqual(64);
+      expect(control.height).toBeGreaterThanOrEqual(44);
+      expect(top.height).toBeLessThan(height / 2);
+    }
     await expect(map.locator('button, a, [tabindex]')).toHaveCount(0);
     await expect(page.locator('[popover]')).toHaveCount(0);
     const marker = map.locator('[data-selected-pin]');
@@ -34,7 +45,12 @@ for (const [width, height] of [
         const header = document
           .querySelector('header a')
           ?.getBoundingClientRect();
-        const history = document.querySelector('main')?.getBoundingClientRect();
+        const history = document
+          .querySelector('[data-journal-top]')
+          ?.getBoundingClientRect();
+        const keeper = document
+          .querySelector('footer button')
+          ?.getBoundingClientRect();
         if (!header || !history) throw new Error('Missing reading surfaces');
         return Array.from(el.querySelectorAll<HTMLElement>('[data-place]'))
           .filter((item) => {
@@ -45,7 +61,12 @@ for (const [width, height] of [
               r.bottom > map.bottom + 1 ||
               r.left < 0 ||
               r.right > innerWidth ||
-              (r.left < history.right && r.bottom > history.top)
+              (r.left < history.right && r.bottom > history.bottom + 1) ||
+              (keeper &&
+                r.left < keeper.right &&
+                r.right > keeper.left &&
+                r.top < keeper.bottom &&
+                r.bottom > keeper.top)
             );
           })
           .map((el) => el.dataset.place);
@@ -86,11 +107,11 @@ test('return visits retain both dates without remounting the companion', async (
     .locator('[data-visit="milan-2017-06"] button')
     .evaluate((button: HTMLButtonElement) => button.click());
   await expect(page.getByRole('status')).toContainText('June 2017');
-  // The earlier trip's single date is visible in the journal.
+  // The earlier trip spans three countries, all in one month.
   await expect(
     page.locator('[data-trip]:has([data-stop="milan-2017-06"]) time').first()
   ).toHaveText('June 2017');
-  await expect(caption).toHaveCount(0);
+  await expect(caption).toHaveText('Italy · June 2017');
   expect(await marker.boundingBox()).toEqual(before);
   expect(await first?.evaluate((el) => el.isConnected)).toBe(true);
   await expect(

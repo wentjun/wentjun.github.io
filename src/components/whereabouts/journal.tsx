@@ -139,6 +139,7 @@ export default function Journal({
       aria-label="Travel journal"
       tabIndex={interactive ? -1 : 0}
     >
+      <div data-journal-top="" className={styles.north} aria-hidden="true" />
       <section
         data-entry=""
         className={styles.home}
@@ -241,6 +242,7 @@ export default function Journal({
           </section>
         );
       })}
+      <div data-journal-bottom="" className={styles.south} aria-hidden="true" />
     </main>
   );
 }

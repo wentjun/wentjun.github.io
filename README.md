@@ -150,11 +150,16 @@ Whereabouts shares the homepage’s Singapore light cycle. The cat’s lighting 
 internal links in both directions and expires with the same Singapore period.
 The [atlas lighting](src/components/whereabouts/atlas-light.ts) uses the room’s existing stills and worker.
 
-Scroll the journal or swipe vertically over the map to move between journeys.
+The journal and the map share one native scroll area. Swipe vertically over either to move between journeys.
 Select a country heading to recall a stop or a city to see its location.
 Linked dates jump between visits to the same place. Up and Down move between
 journeys, Left and Right step through stops, Home returns to the current location
-and End reaches the final stop. Curl and the current city share one return button.
+and End reaches the final stop. These keys work on arrival. Page Down and Space
+advance through the visible journal before a control has focus. Page Up and
+Shift+Space move back. Space on a focused button activates it.
+
+Curl and the current city share one return button. On portrait phones it sits
+opposite the home link. On wider screens it stays below the journal.
 
 The exported HTML includes all visits and their dates. Full dates and notes appear
 inline immediately with JavaScript disabled. When scripting is enabled the journal
@@ -162,6 +167,8 @@ reserves space for the controls and restores the inline details if scripts have
 not loaded after three seconds. Once JavaScript loads,
 cities become buttons and the journal announces the selection. The map adds an
 exact date when the journal shows a range and repeats the city if it scrolls away.
+For trips across multiple countries it shows the selected country and month
+beside the pin, even when the whole trip took place in one month.
 
 Edit only [content/travel.json](content/travel.json) for a travel update.
 The [editing guide](content/README.md) covers explicit trips, residence and dates.

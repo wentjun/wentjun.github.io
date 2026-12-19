@@ -1,6 +1,70 @@
 import { expect, type Page, test } from '@playwright/test';
 
 const cat = (page: Page) => page.locator('[data-keeper]');
+
+test.describe('touch return to Singapore', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 700 } });
+
+  test('a tap leaves no hover underline on the return label', async ({
+    page,
+  }) => {
+    await page.goto('/whereabouts');
+    await page.locator('[data-stop="milan-2026-11"]').tap();
+    await page.getByRole('button', { name: 'Back to Singapore' }).tap();
+    await expect(page.locator('[data-stop="singapore"]')).toBeFocused();
+    await expect(page.locator('footer button > span')).toHaveCSS(
+      'text-decoration-line',
+      'none'
+    );
+  });
+
+  test('a tap during scrolling can return even without a synthesized click', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.goto('/whereabouts');
+    const button = page.locator('footer button');
+    await expect(button).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await page.clock.pauseAt(new Date(Date.now() + 1000));
+    const list = page.getByRole('main');
+    await list.evaluate((el) => {
+      el.scrollTop = 600;
+    });
+    await expect(page.locator('[data-atlas]')).toHaveAttribute(
+      'data-pace',
+      /slow|fast/
+    );
+    await page.clock.runFor(32);
+    await button.evaluate((el) => {
+      const { x, y } = el.getBoundingClientRect();
+      const point = { clientX: x + 20, clientY: y + 30 };
+      function touch(type: string) {
+        const event = new Event(type, { bubbles: true, cancelable: true });
+        Object.defineProperties(event, {
+          touches: { value: type === 'touchend' ? [] : [point] },
+          changedTouches: { value: [point] },
+        });
+        return el.dispatchEvent(event);
+      }
+      touch('touchstart');
+      touch('touchmove');
+      touch('touchend');
+      if (document.querySelector('main')?.scrollTop === 0)
+        throw new Error('Dragging on the return button activated it');
+      touch('touchstart');
+      if (touch('touchend')) throw new Error('Duplicate click still possible');
+    });
+    await page.clock.runFor(1000);
+    await expect(page.locator('[data-stop="singapore"]')).toBeFocused();
+    await expect(list).toHaveJSProperty('scrollTop', 0);
+    await expect(page.locator('[data-selected-pin]')).toHaveAttribute(
+      'data-place',
+      'singapore'
+    );
+  });
+});
+
 async function travel(page: Page) {
   await page
     .locator('[data-stop="paris-2017-07"]')

@@ -57,6 +57,32 @@ export default function Whereabouts({
   }, [debug]);
   useThemeColor(atlas);
 
+  // Safari can report a small viewport taller than the visible page when
+  // opened from the camera. Leave pinch zoom entirely to the browser.
+  useLayoutEffect(() => {
+    const page = atlas.current;
+    const viewport = window.visualViewport;
+    if (!page || !viewport) return;
+    const fit = () => {
+      if (Math.abs(viewport.scale - 1) > 0.02) return;
+      const height = Math.min(
+        viewport.height,
+        window.innerHeight,
+        document.documentElement.clientHeight
+      );
+      if (height > 0) page.style.setProperty('--visible-height', `${height}px`);
+    };
+    fit();
+    viewport.addEventListener('resize', fit);
+    window.addEventListener('resize', fit);
+    window.addEventListener('pageshow', fit);
+    return () => {
+      viewport.removeEventListener('resize', fit);
+      window.removeEventListener('resize', fit);
+      window.removeEventListener('pageshow', fit);
+    };
+  }, []);
+
   const [liveMonth, setCurrentMonth] = useState(initialMonth);
   const [previewMonth, setPreviewMonth] = useState('');
   const currentMonth =

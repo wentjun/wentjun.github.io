@@ -37,14 +37,152 @@ async function scrollToJourney(page: Page, id: string, offset = 20) {
     const list = element.closest('main');
     const entry = element.closest<HTMLElement>('[data-trip]');
     if (!list || !entry) throw new Error('Missing travel list');
+    const top =
+      list.querySelector<HTMLElement>('[data-journal-top]')?.offsetHeight ?? 0;
+    const bottom =
+      list.querySelector<HTMLElement>('[data-journal-bottom]')?.offsetHeight ??
+      0;
+    const height = list.clientHeight - top - bottom;
     list.scrollTop = Math.max(
       60,
-      entry.offsetTop - Math.min(list.clientHeight * 0.31, 114) + offset
+      entry.offsetTop - top - Math.min(height * 0.31, 114) + offset
     );
   }, offset);
 }
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+for (const [key, id] of [
+  ['ArrowDown', 'lazise-2026-10'],
+  ['ArrowRight', 'lazise-2026-10'],
+  ['End', 'stockholm-2016-08'],
+]) {
+  test(`fresh load accepts ${key} without moving focus on arrival`, async ({
+    page,
+  }) => {
+    await openPage(page);
+    await expect(page.locator('body')).toBeFocused();
+    await page.keyboard.press(key);
+    await expect(stop(page, id)).toBeFocused();
+    await expect(stop(page, id)).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Home');
+    await expect(stop(page, current.id)).toBeFocused();
+  });
+}
+
+test('fresh load pages through the readable journal and preserves native button activation', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await openPage(page);
+  const panel = list(page);
+  const y = () => panel.evaluate((el) => el.scrollTop);
+  await page.keyboard.press('PageDown');
+  await expect.poll(y).toBeGreaterThan(250);
+  expect(await y()).toBeLessThan(380);
+  await expect(stop(page, current.id)).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('PageUp');
+  await expect.poll(y).toBe(0);
+  await page.keyboard.press('Space');
+  await expect.poll(y).toBeGreaterThan(250);
+  await page.keyboard.press('Shift+Space');
+  await expect.poll(y).toBe(0);
+  await page.keyboard.press('Control+ArrowDown');
+  await expect(page.locator('body')).toBeFocused();
+  await pressTab(page);
+  await expect(
+    page.getByRole('link', { name: 'Skip to content' })
+  ).toBeFocused();
+  await stop(page, 'venice-2026-11').press('Space');
+  await expect(stop(page, 'venice-2026-11')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  await expect(panel).toHaveJSProperty('scrollTop', 0);
+});
+
+test('multi-country captions identify the selected country even within one month', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPage(page);
+  const caption = page.locator('[data-map-caption]');
+  // A single-country trip with a visible date needs no caption.
+  await stop(page, 'guangzhou-2026-08').click();
+  await expect(stop(page, 'guangzhou-2026-08')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  await expect(caption).toHaveCount(0);
+  for (const [id, label] of [
+    ['corniglia-2017-07', 'Italy · July 2017'],
+    ['vatican-city-2017-08', 'Vatican City · August 2017'],
+    ['berlin-2017-07', 'Germany · July 2017'],
+    ['vienna-2017-07', 'Austria · July 2017'],
+  ]) {
+    await stop(page, id).press('Enter');
+    await expect(caption).toHaveText(label);
+  }
+});
+
+test('large country captions clear the pin and both phone controls', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await openPage(page);
+  await page.addStyleTag({ content: 'html {font-size:200%}' });
+  const caption = page.locator('[data-map-caption]');
+  for (const id of [
+    'kiruna-2017-02',
+    'rheinwald-2017-06',
+    'vatican-city-2017-08',
+  ]) {
+    await stop(page, id).press('Enter');
+    await expect(page.locator('[data-selected-pin]')).toHaveAttribute(
+      'data-place',
+      id
+    );
+    await expect
+      .poll(() =>
+        caption.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          const bounds = (selector: string) =>
+            document.querySelector(selector)?.getBoundingClientRect();
+          const pin = bounds('[data-selected-pin]'),
+            map = bounds('[data-travel-map]');
+          if (
+            !pin ||
+            !map ||
+            rect.bottom > map.bottom ||
+            rect.right > map.right ||
+            rect.left < map.left ||
+            rect.top < map.top
+          )
+            return false;
+          for (const selector of ['header a', 'footer button']) {
+            const target = bounds(selector);
+            if (
+              target &&
+              rect.left < target.right &&
+              rect.right > target.left &&
+              rect.top < target.bottom &&
+              rect.bottom > target.top
+            )
+              return false;
+          }
+          const x = pin.left + pin.width / 2,
+            y = pin.top + pin.height / 2;
+          return (
+            Math.hypot(
+              Math.max(0, rect.left - x, x - rect.right),
+              Math.max(0, rect.top - y, y - rect.bottom)
+            ) >= 18
+          );
+        })
+      )
+      .toBe(true);
+  }
+});
 
 test('navigates from home and back, including browser history', async ({
   page,
@@ -344,20 +482,36 @@ test('wheel scrolling follows the journal after Tab leaves the selection offscre
     await pressTab(page);
   await expect(perth).toBeFocused();
   await expect(perth).toBeInViewport();
-  await expect(home).not.toBeInViewport();
+  // The full scrollport includes the map, where the journal is masked.
+  const edge = await list(page)
+    .locator('[data-journal-top]')
+    .evaluate((el) => el.getBoundingClientRect().bottom);
+  const origin = await home.boundingBox();
+  const focus = await perth.boundingBox();
+  if (!origin || !focus) throw new Error('Missing journal controls');
+  expect(origin.y + origin.height).toBeLessThanOrEqual(edge);
+  expect(focus.y).toBeGreaterThanOrEqual(edge);
   await expect(home).toHaveAttribute('aria-pressed', 'true');
   const guangzhou = stop(page, 'guangzhou-2026-08');
   const delta = await guangzhou.evaluate((el) => {
     const entry = el.closest<HTMLElement>('[data-trip]');
     const main = el.closest('main');
     if (!entry || !main) throw new Error('Missing journey');
-    return entry.offsetTop - main.scrollTop - 50;
+    return (
+      entry.getBoundingClientRect().top -
+      (main.querySelector('[data-journal-top]')?.getBoundingClientRect()
+        .bottom ?? 0) -
+      50
+    );
   });
   expect(delta).toBeLessThan(-48);
   await page.mouse.move(195, 230);
   await page.mouse.wheel(0, delta);
   await expect(guangzhou).toBeInViewport();
   await expect(guangzhou).toHaveAttribute('aria-pressed', 'true');
+  await expect
+    .poll(() => guangzhou.evaluate((el) => el.getBoundingClientRect().top))
+    .toBeGreaterThanOrEqual(edge);
 });
 
 test('text reflow follows free scrolling away from an old keyboard focus', async ({
@@ -510,15 +664,21 @@ test('keyboard focus stays clear of the history fades', async ({ page }) => {
     await expect
       .poll(() =>
         list(page).evaluate((el) => {
-          const rect = el.getBoundingClientRect();
+          const top = el
+            .querySelector('[data-journal-top]')
+            ?.getBoundingClientRect().bottom;
+          const bottom = el
+            .querySelector('[data-journal-bottom]')
+            ?.getBoundingClientRect().top;
           const target = document.activeElement?.getBoundingClientRect();
-          if (!target) return false;
+          if (!target || top === undefined || bottom === undefined)
+            return false;
           const style = getComputedStyle(el);
           return (
             target.top >=
-              rect.top + parseFloat(style.getPropertyValue('--fade-top')) &&
+              top + parseFloat(style.getPropertyValue('--fade-top')) &&
             target.bottom <=
-              rect.bottom - parseFloat(style.getPropertyValue('--fade-bottom'))
+              bottom - parseFloat(style.getPropertyValue('--fade-bottom'))
           );
         })
       )
@@ -553,70 +713,95 @@ test('recomputes the reading line after text spacing changes', async ({
   }
 });
 
-test('forwards wheel and touch gestures from the map while preserving browser gestures', async ({
+for (const [width, height] of [
+  [390, 844],
+  [844, 390],
+  [1440, 900],
+]) {
+  test(`the map shares the native journal scroller at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await openPage(page);
+    const panel = list(page);
+    const box = await map(page).boundingBox();
+    if (!box) throw new Error('Missing map');
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.wheel(0, 460);
+    await expect
+      .poll(() => panel.evaluate((el) => el.scrollTop))
+      .toBeGreaterThan(300);
+    await expect(stop(page, current.id)).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
+    await expect(page.locator('[data-atlas]')).toHaveAttribute(
+      'data-pace',
+      'idle'
+    );
+    const before = await page.getByRole('status').textContent();
+    const hit = await page.evaluate(
+      ({ x, y }) => {
+        const target = document.elementFromPoint(x, y);
+        return [!!target?.closest('main'), !!target?.closest('button')];
+      },
+      { x, y }
+    );
+    expect(hit).toEqual([true, false]);
+    await page.mouse.click(x, y);
+    await expect(page.getByRole('status')).toHaveText(before ?? '');
+    expect(await map(page).boundingBox()).toEqual(box);
+    expect(
+      await page.evaluate(() => document.scrollingElement?.scrollTop)
+    ).toBe(0);
+  });
+}
+
+test('native touch drags on the map and journal move the same list and allow pinch zoom', async ({
   page,
+  browserName,
 }) => {
+  test.skip(
+    browserName !== 'chromium',
+    'Touch drags use the Chromium input protocol'
+  );
   await page.setViewportSize({ width: 390, height: 844 });
   await openPage(page);
-  await page.mouse.move(195, 230);
-  await page.mouse.wheel(0, 160);
-  await expect
-    .poll(() => list(page).evaluate((el) => el.scrollTop))
-    .toBeGreaterThan(100);
-  const before = await list(page).evaluate((el) => el.scrollTop);
-  await map(page).dispatchEvent('wheel', {
-    deltaY: 100,
-    ctrlKey: true,
-    bubbles: true,
-    cancelable: true,
+  const input = await page.context().newCDPSession(page);
+  await input.send('Emulation.setDeviceMetricsOverride', {
+    width: 390,
+    height: 844,
+    mobile: true,
+    deviceScaleFactor: 1,
   });
-  await map(page).dispatchEvent('wheel', {
-    deltaY: 10,
-    deltaX: 100,
-    bubbles: true,
-    cancelable: true,
-  });
-  expect(await list(page).evaluate((el) => el.scrollTop)).toBe(before);
-  // A second finger hands control back to the browser for pinch zoom.
-  const pinchAllowed = await map(page).evaluate((element) => {
-    const touches = [
-      { clientX: 180, clientY: 300 },
-      { clientX: 220, clientY: 180 },
-    ];
-    for (const type of ['touchstart', 'touchmove', 'touchend']) {
-      const event = new Event(type, { bubbles: true, cancelable: true });
-      Object.defineProperty(event, 'touches', {
-        value:
-          type === 'touchstart'
-            ? touches.slice(0, 1)
-            : type === 'touchmove'
-              ? touches
-              : [],
+  await input.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  const panel = list(page);
+  const offset = () => panel.evaluate((el) => el.scrollTop);
+  for (const start of [270, 720]) {
+    const before = await offset();
+    for (let i = 0; i <= 7; i++) {
+      await input.send('Input.dispatchTouchEvent', {
+        type: i === 0 ? 'touchStart' : i === 7 ? 'touchEnd' : 'touchMove',
+        touchPoints: i === 7 ? [] : [{ x: 175, y: start - i * 20 }],
       });
-      if (!element.dispatchEvent(event)) return false;
     }
-    return true;
-  });
-  expect(pinchAllowed).toBe(true);
-  expect(await list(page).evaluate((el) => el.scrollTop)).toBe(before);
-  // Exercise touch handling even on desktop Firefox, which has no Touch constructor.
-  await map(page).evaluate((element) => {
-    for (const [type, touches] of [
-      ['touchstart', [{ clientX: 180, clientY: 300 }]],
-      ['touchmove', [{ clientX: 180, clientY: 180 }]],
-      ['touchend', []],
-    ] as const) {
-      const event = new Event(type, { bubbles: true, cancelable: true });
-      Object.defineProperty(event, 'touches', { value: touches });
-      element.dispatchEvent(event);
-    }
+    await expect.poll(offset).toBeGreaterThan(before + 50);
+    await expect(page.locator('[data-atlas]')).toHaveAttribute(
+      'data-pace',
+      'idle'
+    );
+  }
+  await input.send('Input.synthesizePinchGesture', {
+    x: 190,
+    y: 190,
+    scaleFactor: 1.5,
+    gestureSourceType: 'touch',
   });
   await expect
-    .poll(() => list(page).evaluate((el) => el.scrollTop))
-    .toBeGreaterThan(before);
-  expect(await page.evaluate(() => document.scrollingElement?.scrollTop)).toBe(
-    0
-  );
+    .poll(() => page.evaluate(() => window.visualViewport?.scale))
+    .toBeGreaterThan(1);
 });
 
 test('updates selection when rows resize in the same frame as a scroll', async ({
@@ -630,7 +815,11 @@ test('updates selection when rows resize in the same frame as a scroll', async (
     if (!list || !entry) throw Error('Missing journey');
     for (const button of list.querySelectorAll('button'))
       button.style.minHeight = '120px';
-    list.scrollTop = entry.offsetTop - 32;
+    list.scrollTop =
+      entry.offsetTop -
+      (list.querySelector<HTMLElement>('[data-journal-top]')?.offsetHeight ??
+        0) -
+      32;
   });
   await expect(stop(page, id)).toHaveAttribute('aria-pressed', 'true');
 });
@@ -732,12 +921,13 @@ test('names an offscreen Paris without moving the ring', async ({ page }) => {
     journal.scrollBy(
       0,
       el.getBoundingClientRect().bottom -
-        journal.getBoundingClientRect().top +
+        (journal.querySelector('[data-journal-top]')?.getBoundingClientRect()
+          .bottom ?? 0) +
         2
     );
   });
   await expect(page.locator('[data-map-caption]')).toHaveText(
-    'Paris · July 2017'
+    'Paris, France · July 2017'
   );
   await expect(ring).toHaveAttribute('data-place', 'paris-2017-07');
   expect(await ring.boundingBox()).toEqual(before);

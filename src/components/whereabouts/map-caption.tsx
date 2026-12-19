@@ -2,10 +2,11 @@ import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import type { Journey } from './journeys';
 import { formatMonth } from './places';
 import { clamp, type View } from './travel-camera';
+import { journalBounds } from './use-travel-story';
 import styles from './whereabouts.module.css';
 
-// The journal is the source of truth. Only repeat information lost to a fade
-// or hidden by a date range. Changes here never reframe the map.
+// A shared heading cannot identify the country of an individual stop.
+// Supplement the journal without reframing the map.
 export default function MapCaption({
   view,
   compact,
@@ -17,8 +18,9 @@ export default function MapCaption({
   listRef: RefObject<HTMLElement | null>;
   journey?: Journey;
 }) {
-  const { id, city } = view.selected;
+  const { id, city, country } = view.selected;
   const visit = journey?.items.find((item) => item.id === id);
+  const showCountry = (journey?.countries.length ?? 0) > 1;
   const [caption, setCaption] = useState<'city' | 'date' | null>(null);
   useLayoutEffect(() => {
     const list = listRef.current;
@@ -30,8 +32,10 @@ export default function MapCaption({
     const measure = () => {
       observer?.disconnect();
       const css = getComputedStyle(list);
-      const top = parseFloat(css.getPropertyValue('--fade-top'));
-      const bottom = parseFloat(css.getPropertyValue('--fade-bottom'));
+      const bounds = journalBounds(list);
+      const top = bounds.top + parseFloat(css.getPropertyValue('--fade-top'));
+      const bottom =
+        bounds.bottom + parseFloat(css.getPropertyValue('--fade-bottom'));
       const update = () => {
         const box = list.getBoundingClientRect();
         const outside = (el: Element) => {
@@ -41,7 +45,7 @@ export default function MapCaption({
         setCaption(
           outside(stop)
             ? 'city'
-            : range || (date && outside(date))
+            : showCountry || range || (date && outside(date))
               ? 'date'
               : null
         );
@@ -62,13 +66,14 @@ export default function MapCaption({
       resize.disconnect();
       observer.disconnect();
     };
-  }, [journey, listRef, id]);
+  }, [journey, listRef, id, showCountry]);
 
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const label = ref.current;
     const wrapper = label?.closest('[data-travel-map]');
-    const brand = label?.closest('[data-atlas]')?.querySelector('header a');
+    const atlas = label?.closest('[data-atlas]');
+    const brand = atlas?.querySelector('header a');
     const entry = listRef.current?.querySelector('[data-entry]');
     if (!label || !wrapper || !brand || !entry) return;
     const {
@@ -85,9 +90,24 @@ export default function MapCaption({
         ? 0
         : Math.max(0, entry.getBoundingClientRect().right - map.left);
       label.style.setProperty('--reading-inset', `${inset}px`);
+      const link = brand.getBoundingClientRect();
+      const keeper = compact
+        ? atlas?.querySelector('footer button')?.getBoundingClientRect()
+        : null;
+      const clearTop = Math.max(link.bottom, keeper?.bottom ?? 0) + 4 - map.top;
+      // Large text may leave no room above or below the ring. Wrap on
+      // the wider side instead, without changing the camera or type size.
+      label.style.removeProperty('width');
+      if (
+        compact &&
+        label.offsetHeight + 21 > Math.max(y - clearTop, h - y - 5)
+      ) {
+        const available = Math.floor(Math.max(x, w - x) - 28);
+        if (available > 0 && available < label.offsetWidth)
+          label.style.width = `${available}px`;
+      }
       const width = label.offsetWidth,
         height = label.offsetHeight;
-      const link = brand.getBoundingClientRect();
       // Prefer the space directly below the ring, then try the other sides.
       const possible = [
         [x - width / 2, y + 21],
@@ -99,10 +119,8 @@ export default function MapCaption({
         [x - width + 10, y - height - 21],
         [x - 10, y - height - 21],
       ];
-      // On the smallest phones, the home link can just graze a side label.
-      // Try shifting its baseline slightly before detaching it from the ring.
-      const clearTop = link.bottom + 4 - map.top;
-      if (caption === 'city' && Math.abs(clearTop - y) < height)
+      // Try a side label directly below the controls before moving farther away.
+      if (compact || (caption === 'city' && Math.abs(clearTop - y) < height))
         possible.push([x - width - 22, clearTop], [x + 22, clearTop]);
       const nearby = possible.length;
       // On wide text settings, the only clear spot may be a little
@@ -119,6 +137,12 @@ export default function MapCaption({
         if (top + map.top < link.bottom) score += 100;
         if (index >= nearby) score += 24 + index;
         if (left + map.left < link.right + 6 && top + map.top < link.bottom + 4)
+          score += 20000;
+        if (
+          keeper &&
+          left + map.left + width > keeper.left - 6 &&
+          top + map.top < keeper.bottom + 4
+        )
           score += 20000;
         for (const pin of pins) {
           if (pin.opacity === 0) continue;
@@ -148,12 +172,16 @@ export default function MapCaption({
     return () => resize.disconnect();
   }, [view, caption, listRef, compact]);
   if (!caption) return null;
+  const showCity = caption === 'city';
   return (
     <div className={styles.visitDate} data-map-caption="" ref={ref}>
-      {caption === 'city' && <strong>{city}</strong>}
+      {showCity && <strong>{city}</strong>}
+      {showCountry &&
+        (!showCity || city !== country) &&
+        (showCity ? `, ${country}` : country)}
       {visit && (
         <>
-          {caption === 'city' && ' · '}
+          {(showCity || showCountry) && '\u00a0· '}
           <time dateTime={visit.month}>{formatMonth(visit.month)}</time>
         </>
       )}

@@ -67,6 +67,7 @@ export default function Keeper({
   const atHome = selectedId === current.id;
   const ref = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const scrollTap = useRef<number | null>(null);
   const events = useRef<Events | null>(null);
   const prior = useRef(selectedId);
   const lastArrival = useRef(homeArrival);
@@ -317,6 +318,37 @@ export default function Keeper({
       aria-label={
         atHome ? `Home in ${current.city}` : `Back to ${current.city}`
       }
+      onTouchStart={(event) => {
+        scrollTap.current =
+          pace !== 'idle' && event.touches.length === 1
+            ? event.timeStamp
+            : null;
+      }}
+      onTouchMove={() => {
+        scrollTap.current = null;
+      }}
+      onTouchCancel={() => {
+        scrollTap.current = null;
+      }}
+      onTouchEnd={(event) => {
+        // A tap that stops native scrolling may finish without a click.
+        // Handle just that tap on release and suppress a duplicate click.
+        const start = scrollTap.current;
+        scrollTap.current = null;
+        if (
+          start === null ||
+          event.timeStamp - start > 500 ||
+          event.touches.length ||
+          !event.cancelable
+        )
+          return;
+        const { clientX, clientY } = event.changedTouches[0];
+        const target = event.currentTarget;
+        if (!target.contains(document.elementFromPoint(clientX, clientY)))
+          return;
+        event.preventDefault();
+        target.click();
+      }}
       onClick={() => {
         if (atHome) events.current?.arrive(true);
         onReturn();

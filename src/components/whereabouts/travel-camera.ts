@@ -78,9 +78,9 @@ export function layoutJourney(
     // Standard parallel through the trip midpoint, bounded at the poles.
     const aspect = Math.max(0.01, Math.cos((midLat * Math.PI) / 180));
     const short = Math.min(w, h);
-    // On short phones leave a full ring below the wordmark's 44px
-    // hit area. Keep the same bounds for every stop in a paired trip.
-    const clearance = Math.min(67, h * 0.5);
+    // Clear both the home link and Curl, including the selection ring.
+    // Keep the same bounds for every stop in a paired trip.
+    const clearance = Math.min(78, h * 0.5);
     const zy =
       selected.id === home.id
         ? Math.min(w / 3.15, h / 2.42, 300)
@@ -120,7 +120,7 @@ export function layoutJourney(
       const edge = Math.min(
         compact ? x : x - 36,
         w - x,
-        y - (compact ? 53 : 8),
+        y - (compact ? 62 : 8),
         h - y
       );
       const member = members.has(placeKey(site));

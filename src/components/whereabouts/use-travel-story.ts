@@ -3,124 +3,15 @@ import type { Journey } from './journeys';
 import type { Place } from './places';
 
 type Pace = 'idle' | 'slow' | 'fast';
-const reducedMotion = () =>
-  matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function forwardGestures(
-  root: HTMLElement,
-  list: HTMLElement,
-  signal: AbortSignal
-) {
-  let coast = 0;
-  const interrupt = () => cancelAnimationFrame(coast);
-  const onMap = (event: Event) =>
-    event.target instanceof Element &&
-    event.target.closest('[data-travel-map]');
-  root.addEventListener(
-    'wheel',
-    (event) => {
-      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY))
-        return;
-      interrupt();
-      if (!onMap(event)) return;
-      event.preventDefault();
-      list.scrollTop +=
-        event.deltaY *
-        (event.deltaMode === 1
-          ? 18
-          : event.deltaMode === 2
-            ? list.clientHeight
-            : 1);
-    },
-    { passive: false, signal }
-  );
-  root.addEventListener('pointerdown', interrupt, { capture: true, signal });
-  root.addEventListener('keydown', interrupt, { signal });
-
-  let tracking: {
-    x: number;
-    y: number;
-    at: number;
-    drag: boolean;
-    speed: number;
-  } | null = null;
-  root.addEventListener(
-    'touchstart',
-    (event) => {
-      interrupt();
-      const touch = event.touches[0];
-      tracking =
-        onMap(event) && event.touches.length === 1
-          ? {
-              x: touch.clientX,
-              y: touch.clientY,
-              at: performance.now(),
-              drag: false,
-              speed: 0,
-            }
-          : null;
-    },
-    { passive: true, signal }
-  );
-  root.addEventListener(
-    'touchmove',
-    (event) => {
-      if (!tracking || event.touches.length !== 1) {
-        tracking = null;
-        return;
-      }
-      const touch = event.touches[0],
-        dy = tracking.y - touch.clientY,
-        dx = tracking.x - touch.clientX;
-      if (!tracking.drag) {
-        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 7) {
-          tracking = null;
-          return;
-        }
-        if (Math.abs(dy) < 6) return;
-        tracking.drag = true;
-      }
-      if (event.cancelable) event.preventDefault();
-      const now = performance.now();
-      tracking.speed =
-        0.36 * tracking.speed + (0.64 * dy) / Math.max(12, now - tracking.at);
-      tracking.y = touch.clientY;
-      tracking.at = now;
-      list.scrollTop += dy;
-    },
-    { passive: false, signal }
-  );
-  root.addEventListener(
-    'touchcancel',
-    () => {
-      tracking = null;
-    },
-    { signal }
-  );
-  root.addEventListener(
-    'touchend',
-    () => {
-      if (!tracking) return;
-      const { at, drag } = tracking;
-      let speed = tracking.speed;
-      tracking = null;
-      if (reducedMotion() || !drag || performance.now() - at > 100) return;
-      let last = performance.now();
-      function glide(now: number) {
-        if (reducedMotion()) return;
-        const dt = Math.min(36, now - last);
-        last = now;
-        const y = list.scrollTop;
-        list.scrollTop += speed * dt;
-        speed *= Math.exp(-dt / 160);
-        if (Math.abs(speed) > 0.055 && list.scrollTop !== y)
-          coast = requestAnimationFrame(glide);
-      }
-      coast = requestAnimationFrame(glide);
-    },
-    { signal }
-  );
-  return interrupt;
+// The map and journal share a scrollport. Only the band between the two
+// sticky spacers is readable, including for focus, captions and selection.
+export function journalBounds(list: HTMLElement) {
+  const top =
+    list.querySelector<HTMLElement>('[data-journal-top]')?.offsetHeight ?? 0;
+  const bottom =
+    list.querySelector<HTMLElement>('[data-journal-bottom]')?.offsetHeight ?? 0;
+  return { top, bottom, height: list.clientHeight - top - bottom };
 }
 
 export function useTravelStory(groups: readonly Journey[], home: Place) {
@@ -157,7 +48,7 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
         : (choices.get(groups[i - 1].id) ?? groups[i - 1].defaultId);
     const controller = new AbortController();
     const { signal } = controller;
-    const interrupt = forwardGestures(root, list, signal);
+    let bounds = journalBounds(list);
     let live = home.id;
     let prev = list.scrollTop,
       time = 0,
@@ -166,8 +57,8 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
       direction = 0,
       timer = 0;
     let guard: { index: number | null; origin: number } | null = null;
-    const readAt = () => Math.min(list.clientHeight * 0.31, 114);
-    const start = (i: number) => nodes[i].offsetTop;
+    const readAt = () => Math.min(bounds.height * 0.31, 114);
+    const start = (i: number) => nodes[i].offsetTop - bounds.top;
     const clearances = () => {
       const style = getComputedStyle(list);
       return {
@@ -190,9 +81,12 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
     // was on screen before reflow, including during independent Tab moves.
     let visibleFocus: HTMLElement | null = null;
     function inView(target: HTMLElement) {
-      const bounds = list.getBoundingClientRect();
+      const box = list.getBoundingClientRect();
       const rect = target.getBoundingClientRect();
-      return rect.bottom > bounds.top && rect.top < bounds.bottom;
+      return (
+        rect.bottom > box.top + bounds.top &&
+        rect.top < box.bottom - bounds.bottom
+      );
     }
     function trackFocus() {
       const focused = document.activeElement;
@@ -221,8 +115,8 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
       const box = list.getBoundingClientRect(),
         target = (button(id) ?? node).getBoundingClientRect();
       const { above, below } = clearances();
-      const low = target.bottom - box.bottom + below,
-        high = target.top - box.top - above;
+      const low = target.bottom - box.bottom + bounds.bottom + below,
+        high = target.top - box.top - bounds.top - above;
       let y = list.scrollTop;
       if (i === 0) y = 0;
       else if (high < 0 || low > 0) {
@@ -237,7 +131,7 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
             const bottom = start(i) + node.offsetHeight;
             for (
               let n = i - 1;
-              n >= 0 && bottom - start(n) + above + below <= list.clientHeight;
+              n >= 0 && bottom - start(n) + above + below <= bounds.height;
               n--
             )
               y = start(n) - above;
@@ -248,7 +142,6 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
     }
     function select(id: string) {
       if (!ids.includes(id)) return;
-      interrupt();
       quiet();
       const group = groups[rowOf(id) - 1];
       if (group && choices.get(group.id) !== id) {
@@ -256,7 +149,13 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
         setRemembered(new Map(choices));
       }
       set(id);
-      reveal(id);
+      if (id === home.id && list.scrollTop !== 0) {
+        // Stop the journal's native momentum before returning to the top.
+        const overflow = list.style.overflow;
+        list.style.overflow = 'hidden';
+        position(0, 0);
+        list.style.overflow = overflow;
+      } else reveal(id);
     }
     function readingIndex(y: number) {
       if (nodes.length === 1 || y <= Math.min(20, nodes[0].offsetHeight * 0.28))
@@ -283,10 +182,7 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
           : 0.52 * velocity + (0.48 * Math.abs(dy)) / dt;
       prev = y;
       time = now;
-      if (
-        velocity > (list.clientHeight < 500 ? 0.78 : 1.04) ||
-        Math.abs(dy) > 65
-      )
+      if (velocity > (bounds.height < 500 ? 0.78 : 1.04) || Math.abs(dy) > 65)
         lastFast = now;
       if (direction && direction !== Math.sign(dy) && now - lastFast < 220)
         lastFast = now;
@@ -302,10 +198,7 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
         const delta = y - guard.origin;
         // Ignore trackpad residue following an explicit choice. A deliberate
         // scroll must cross into a journey in the direction of travel.
-        if (
-          Math.abs(delta) <
-          Math.min(48, Math.max(24, list.clientHeight * 0.085))
-        )
+        if (Math.abs(delta) < Math.min(48, Math.max(24, bounds.height * 0.085)))
           return;
         if (
           guard.index !== null &&
@@ -322,8 +215,8 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
       const box = list.getBoundingClientRect(),
         rect = target.getBoundingClientRect();
       const { above, below } = clearances();
-      const top = rect.top - box.top - above,
-        bottom = rect.bottom - box.bottom + below;
+      const top = rect.top - box.top - bounds.top - above,
+        bottom = rect.bottom - box.bottom + bounds.bottom + below;
       position(
         list.scrollTop + (top < 0 ? top : Math.max(0, Math.min(top, bottom))),
         rowOf(live)
@@ -345,14 +238,42 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
       },
       { signal }
     );
-    root.addEventListener(
+    document.addEventListener(
       'keydown',
       (event) => {
-        if (event.altKey || event.ctrlKey || event.metaKey) return;
-        const target =
-          event.target instanceof HTMLElement ? event.target : null;
-        const entry = target?.closest<HTMLElement>('[data-entry]');
-        const visible = entry && target && inView(target);
+        const target = event.target;
+        if (
+          event.defaultPrevented ||
+          event.isComposing ||
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          (event.shiftKey && event.key !== ' ') ||
+          !(target instanceof HTMLElement) ||
+          target.isContentEditable ||
+          target.matches('input, textarea, select')
+        )
+          return;
+
+        // Before the first Tab, keys reach the body instead of the atlas.
+        // Leave the initial focus and all unrelated controls alone.
+        const atStart = target === document.body;
+        if (!atStart && !root.contains(target)) return;
+        if (
+          (atStart || target === list) &&
+          (event.key === 'PageDown' ||
+            event.key === 'PageUp' ||
+            event.key === ' ')
+        ) {
+          event.preventDefault();
+          const { above, below } = clearances();
+          const step = Math.max(1, bounds.height - above - below);
+          const up = event.key === 'PageUp' || event.shiftKey;
+          list.scrollBy(0, up ? -step : step);
+          return;
+        }
+        const entry = target.closest<HTMLElement>('[data-entry]');
+        const visible = entry && inView(target);
         let next: string | undefined;
         switch (event.key) {
           case 'Home':
@@ -395,11 +316,11 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
     );
 
     function measure() {
+      bounds = journalBounds(list);
       const end = nodes[nodes.length - 1];
       list.style.setProperty(
         '--tail',
-        Math.max(20, list.clientHeight - readAt() - end.offsetHeight * 0.46) +
-          'px'
+        `${Math.max(20, bounds.height - readAt() - end.offsetHeight * 0.46)}px`
       );
       if (
         visibleFocus &&
@@ -414,6 +335,10 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
     // The tail changes padding during reflow. Observe the viewport so
     // resizing that padding does not feed back into the same observer.
     observer.observe(list, { box: 'border-box' });
+    for (const spacer of list.querySelectorAll(
+      '[data-journal-top], [data-journal-bottom]'
+    ))
+      observer.observe(spacer);
     for (const node of nodes) observer.observe(node);
     document.fonts.ready.then(() => {
       if (!signal.aborted) measure();
@@ -423,7 +348,6 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
       'visibilitychange',
       () => {
         if (document.hidden) {
-          interrupt();
           quiet();
         }
       },
@@ -439,7 +363,6 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
     return () => {
       controller.abort();
       observer.disconnect();
-      interrupt();
       clearTimeout(timer);
       api.current = null;
     };
