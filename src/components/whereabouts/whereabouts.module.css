@@ -179,11 +179,6 @@
   height: var(--foot);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
-.edge .return {
-  pointer-events: auto;
-  color: var(--accent);
-  font-weight: 620;
-}
 .page a:hover,
 .page :where(button:hover) {
   text-decoration: underline;
@@ -520,190 +515,353 @@
   }
 }
 
-/* Temporary bounds for the SVG map while the journal owns the left column. */
-.boundary {
+.map {
+  container-type: size;
+  --home-x: 54%;
+  --home-y: 49%;
   position: absolute;
-  left: calc(var(--side) + var(--read) + 36px);
-  right: 0;
-  bottom: var(--foot);
+  inset: 0 0 0 calc(var(--offset) - 38px);
+  width: auto;
+  height: auto;
+  overflow: hidden;
+  touch-action: pinch-zoom;
 }
-@media (max-width: 760px) and (orientation: portrait),
-  (max-width: 560px) and (min-height: 490px) {
-  .boundary {
-    left: 0;
-    bottom: var(--south-size);
-  }
-  .page .geography,
-  .page .map noscript {
-    mask-image: linear-gradient(
-      0deg,
-      transparent var(--south-size),
-      black calc(var(--south-size) + 6%)
-    );
-  }
-}
-.mapSection,
-.map,
-.geography,
-.map noscript,
-.mapCamera > svg,
-.map :where(noscript) > svg {
+.lane,
+.paper,
+.chart {
   position: absolute;
   inset: 0;
+  pointer-events: none;
   width: 100%;
   height: 100%;
-  overflow: hidden;
 }
-.map {
-  margin: 0;
+.lane {
+  isolation: isolate;
 }
-.mapSection {
-  touch-action: pan-x pinch-zoom;
-  user-select: none;
+.paper {
+  transform-origin: 0 0;
 }
-.geography,
-.map noscript {
-  pointer-events: none;
-  mix-blend-mode: multiply;
-  mask-image:
-    linear-gradient(
-      180deg,
-      transparent calc(var(--bar) * 0.45),
-      black calc(var(--bar) + 45px)
-    ),
-    linear-gradient(
-      90deg,
-      transparent calc(var(--side) + var(--read) + 8px),
-      black calc(var(--side) + var(--read) + 170px)
-    ),
-    linear-gradient(
-      0deg,
-      transparent var(--lower, 30%),
-      black calc(var(--lower, 30%) + 19%)
-    );
-  mask-composite: intersect;
-}
-.page[data-dark] :is(.geography, noscript) {
-  mix-blend-mode: normal;
-  opacity: 0.68;
-}
-.mapCamera {
-  position: absolute;
-  left: 0;
-  top: 0;
-  pointer-events: none;
-}
-.countryHighlight {
-  fill: var(--ink);
-  fill-opacity: 0.28;
-  stroke: var(--ink);
-  stroke-opacity: 0.5;
-  stroke-width: 1;
+.paper.retired {
   opacity: 0;
 }
-.countryHighlight[data-active="true"] {
-  opacity: 1;
+
+.origin,
+.initial {
+  position: absolute;
+  top: var(--home-y);
+  left: var(--home-x);
+  transform: translate(-50%, -50%);
+}
+.initial {
+  /* Same home scale as layoutJourney, before JS can measure the map. */
+  width: calc(3.15 * min(100cqw / 3.15, 100cqh / 2.42, 300px));
+  height: calc(2.42 * min(100cqw / 3.15, 100cqh / 2.42, 300px));
+  overflow: visible;
+}
+.frame {
+  width: 100%;
+  height: 100%;
+}
+.chart:has(svg) {
+  opacity: 0.68;
 }
 .pin {
   position: absolute;
   transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+.pin.selectedPin {
+  background: var(--accent);
+}
+.pin.selectedPin::before,
+.pin.selectedPin::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+.lane .chart {
+  mask-image:
+    linear-gradient(to right, transparent 3%, #000 27%),
+    radial-gradient(ellipse 91% 68% at 78% 47%, #000 54%, transparent 100%);
+  mask-composite: intersect;
+}
+.lane .pin:not(.selectedPin) {
   width: 4.5px;
   height: 4.5px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--ink) 83%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--paper) 68%, transparent);
+  background: var(--ink);
+  box-shadow: 0 0 0 0.75px color-mix(in srgb, var(--paper) 72%, transparent);
 }
-.pin[data-selected-pin] {
-  width: 12px;
-  height: 12px;
+.lane .pin[data-trip-stop] {
+  width: 5.5px;
+  height: 5.5px;
+  background: color-mix(in srgb, var(--ink) 88%, var(--paper));
+  box-shadow: 0 0 0 1px var(--paper);
+}
+.lane .pin.selectedPin {
+  width: 11px;
+  height: 11px;
+  z-index: 2;
+  box-shadow: 0 0 0 2px var(--paper);
+}
+.lane .pin.selectedPin::after {
+  display: block;
+  inset: -7px;
+  border: 1.5px solid var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--paper) 76%, transparent);
+  background: color-mix(in srgb, var(--paper) 35%, transparent);
+  z-index: -1;
+}
+.lane .pin.selectedPin::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 0 0 2px var(--paper);
 }
-.pin[data-selected-pin]::after {
-  content: "";
+.lane .pin[data-preview]:not(.selectedPin) {
+  z-index: 1;
+  transform: translate(-50%, -50%) scale(1.72);
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--paper);
+}
+.lane .visitDate {
   position: absolute;
-  inset: -8px;
-  border-radius: 50%;
-  border: 1.5px solid var(--ink);
-  outline: 1px solid color-mix(in srgb, var(--paper) 75%, transparent);
-}
-
-.traveller {
-  position: absolute;
-  pointer-events: none;
-  aspect-ratio: 3 / 2;
-  --radius: 2.5px;
-  --aperture: 0.68;
-}
-.traveller > svg {
-  display: block;
-  width: 100%;
-  overflow: visible;
-  filter: drop-shadow(0 0.7px 0.75px #150f1526);
-}
-.traveller[data-flipped] svg {
-  transform: scaleX(-1);
-}
-.traveller [data-reach] {
-  transform-origin: 113px -20px;
-}
-.traveller [data-nod] {
-  transform-origin: 56px 64px;
-}
-.traveller[data-play="hunt"] [data-head] ellipse,
-.traveller[data-play="arrival"] [data-head] ellipse {
-  transform: translate(var(--look-x, -2.5px), var(--look-y, 2.6px));
-}
-.page[data-dark] .traveller {
-  --radius: 4.75px;
-  --aperture: 1;
-}
-.page[data-dark] .traveller svg {
-  filter: drop-shadow(0.4px -0.6px 0.65px #cee5ffce)
-    drop-shadow(-0.2px 0.9px 0.7px #acceef88);
-}
-.seam {
-  stroke: #3b343b;
-  fill: none;
-  stroke-width: 1.7;
-  stroke-linecap: round;
+  z-index: 3;
+  width: max-content;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  max-width: min(19em, 88%);
+  font-size: clamp(0.875rem, 1.12vw, 1.125rem);
+  font-weight: 550;
+  letter-spacing: -0.014em;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--ink);
+  text-shadow:
+    0 1px 2px var(--paper),
+    0 0 5px var(--paper);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .countryHighlight {
-    transition: opacity 450ms ease;
+  .lane .pin:not(.selectedPin) {
+    transition:
+      transform 165ms ease-out,
+      background-color 130ms ease-out,
+      opacity 0.18s ease-out;
   }
-  .traveller {
-    animation: settle 0.47s cubic-bezier(0.18, 0.72, 0.36, 1) both;
+  .lane .visitDate {
+    animation: dateIn 0.16s ease-out both;
+  }
+  @keyframes dateIn {
+    from {
+      opacity: 0;
+    }
   }
 }
-@keyframes settle {
-  0% {
-    translate: 0 3px;
-    opacity: 0;
+@media (max-width: 760px) and (orientation: portrait),
+  (max-width: 560px) and (min-height: 490px) {
+  .map {
+    --home-x: 50%;
+    --home-y: 55%;
+    inset: 0 0 var(--south-size);
   }
-  65% {
-    translate: 0 -1px;
-    opacity: 1;
-  }
-  100% {
-    translate: 0 0;
-    opacity: 1;
+  .lane .chart {
+    mask-image:
+      linear-gradient(to bottom, transparent, #000 30%, #000 75%, transparent),
+      radial-gradient(ellipse 87% 64% at 64% 58%, #000 53%, transparent 100%);
+    mask-composite: intersect;
   }
 }
 @media (forced-colors: active) {
-  .traveller {
-    display: none;
+  .lane .chart {
+    opacity: 0.4;
   }
-  .pin {
+  .lane .pin {
     forced-color-adjust: none;
+    --ink: CanvasText;
+    --accent: Highlight;
     --paper: Canvas;
-    background: CanvasText;
   }
-  .pin[data-selected-pin] {
-    background: Highlight;
+}
+
+/* Let the wall keep its full range at the edges. The translucent wash is
+   below the geography, so the original inks, pins and text are untouched. */
+.map::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--paper);
+  pointer-events: none;
+  opacity: 0.675;
+  mask-image: radial-gradient(
+    ellipse 55% 57% at 54% 49%,
+    black 12%,
+    #000e 42%,
+    #0007 73%,
+    transparent
+  );
+}
+.page[data-dark] .map::before {
+  opacity: 0.535;
+}
+@media (max-width: 760px) and (orientation: portrait),
+  (max-width: 560px) and (min-height: 490px) {
+  .map::before {
+    mask-image: radial-gradient(
+      ellipse 64% 54% at 50% 52%,
+      black 12%,
+      #000e 42%,
+      #0007 73%,
+      transparent
+    );
   }
-  .pin[data-selected-pin]::after {
-    border-color: CanvasText;
-    outline-color: Canvas;
+}
+.lane .visitDate strong {
+  font-weight: 680;
+}
+.page .edge .keeper {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  position: relative;
+  font-size: clamp(1.025rem, 1.31vw, 1.36rem);
+  line-height: 1.28;
+  font-weight: 620;
+  letter-spacing: -0.029em;
+  white-space: nowrap;
+  color: var(--accent);
+  min-height: 4.15em;
+  padding: 1.55em 0 0;
+  touch-action: manipulation;
+  text-decoration: none;
+  overflow: visible;
+  outline-offset: 3px;
+}
+.page .keeper[data-home="true"] {
+  color: var(--ink);
+}
+.page .edge .keeper span {
+  font: inherit;
+  letter-spacing: inherit;
+  max-width: none;
+  color: inherit;
+  margin: 0;
+  padding: 0;
+  white-space: nowrap;
+  text-align: left;
+}
+.page .edge .keeper .perch {
+  display: inline-block;
+  position: relative;
+}
+.page .faceSpot {
+  --look-y: 1px;
+  --radius: 3px;
+  --aperture: 0.76;
+  display: block;
+  width: 100%;
+  position: absolute;
+  left: 0;
+  top: -1.5em;
+  line-height: 0;
+}
+.page .faceSpot svg {
+  width: 100%;
+  display: block;
+  overflow: visible;
+}
+.page .faceSpot .furLine {
+  fill: none;
+  stroke: #423a3d;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+.page[data-dark] .faceSpot {
+  --radius: 4.5px;
+  --aperture: 0.98;
+}
+.page[data-dark] .faceSpot svg {
+  filter: drop-shadow(0 -0.75px 0.62px #d9e8ffbf)
+    drop-shadow(0 0.6px 0.62px #c2d5eea6);
+}
+.page .faceSpot .lift {
+  transform-origin: 55px 65px;
+}
+.page .faceSpot .breathing {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+.page .faceSpot .tip {
+  transform-origin: 51px 65px;
+}
+.page .faceSpot .lid {
+  stroke-width: 2.9;
+}
+.page .keeper:is(:hover, :focus-visible) .perch {
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+  text-decoration-thickness: 1.5px;
+}
+.page .keeper:active .perch {
+  opacity: 0.78;
+}
+.page .faceSpot[data-asleep] .head {
+  transform: rotate(var(--tilt, -4deg));
+}
+.page .faceSpot[data-asleep] .lift {
+  transform: translateY(3px) rotate(2deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page .faceSpot .pupil,
+  .page .faceSpot:not([data-asleep]) .head {
+    transition: none;
+  }
+  .page .faceSpot .lift {
+    transition: transform 0.48s cubic-bezier(0.18, 0.72, 0.21, 1);
+  }
+  .page .faceSpot[data-asleep] .lift {
+    transition-duration: 0.94s;
+  }
+  .page .faceSpot[data-asleep] .head {
+    transition: none;
+  }
+  .page .faceSpot[data-curious] .lift {
+    transform: translateY(-4px) rotate(3deg);
+  }
+  .page .faceSpot .breathing {
+    animation: keeperBreath 4.6s ease-in-out infinite;
+  }
+  .page .faceSpot[data-paused] .breathing {
+    animation-play-state: paused;
+  }
+  .page .faceSpot .tip {
+    transition: transform 0.68s ease-in-out;
+  }
+  .page .faceSpot[data-curious] .tip {
+    transform: rotate(9deg);
+    transition: transform 0.42s ease-out;
+  }
+  @keyframes keeperBreath {
+    0%,
+    100% {
+      transform: scaleY(1);
+    }
+    50% {
+      transform: scaleY(1.047);
+    }
+  }
+}
+
+@media (max-width: 760px), (max-height: 540px), (pointer: coarse) {
+  .page .edge .keeper {
+    font-size: min(1rem, 20px);
+    min-height: 3.75em;
+  }
+}
+@media (forced-colors: active) {
+  .faceSpot {
+    visibility: hidden;
   }
 }

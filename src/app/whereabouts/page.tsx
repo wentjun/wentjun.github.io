@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { daylight } from '../../components/home/lighting';
 import Whereabouts from '../../components/whereabouts/whereabouts';
-import { getCountryHighlights } from './country-highlights';
+import { getCountryHighlights, getCountryNames } from './country-highlights';
 
 export const dynamic = 'force-static';
 export const viewport: Viewport = { themeColor: daylight };
@@ -23,6 +23,7 @@ export default function WhereaboutsPage() {
   return (
     <Whereabouts
       initialMonth={new Date().toISOString().slice(0, 7)}
+      countryNames={getCountryNames()}
       countryPaths={getCountryHighlights()}
     />
   );

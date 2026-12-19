@@ -14,8 +14,10 @@ for (const [width, height] of [
   }) => {
     await page.setViewportSize({ width, height });
     await page.goto('/whereabouts');
-    const map = page.getByRole('figure', { name: 'Map of places' });
-    await expect(map.locator('[data-travelling-cat]')).toBeVisible();
+    const map = page.locator('[data-travel-map]');
+    const cat = page.locator('[data-keeper]');
+    await expect(cat).toBeVisible();
+    const resting = await cat.boundingBox();
     await expect(map.locator('button, a, [tabindex]')).toHaveCount(0);
     await expect(page.locator('[popover]')).toHaveCount(0);
     const marker = map.locator('[data-selected-pin]');
@@ -28,39 +30,33 @@ for (const [width, height] of [
     await expect(page.getByRole('status')).toContainText('Currently in');
     const overlappingItems = () =>
       map.evaluate((el) => {
+        const map = el.getBoundingClientRect();
         const header = document
-          .querySelector('header')
-          ?.getBoundingClientRect();
-        const detail = document
-          .querySelector('[data-map-boundary]')
+          .querySelector('header a')
           ?.getBoundingClientRect();
         const history = document.querySelector('main')?.getBoundingClientRect();
-        if (!header || !detail || !history)
-          throw new Error('Missing reading surfaces');
-        return Array.from(
-          el.querySelectorAll<HTMLElement>(
-            '[data-place-id], [data-travelling-cat]'
-          )
-        )
+        if (!header || !history) throw new Error('Missing reading surfaces');
+        return Array.from(el.querySelectorAll<HTMLElement>('[data-place]'))
           .filter((item) => {
-            if (getComputedStyle(item).visibility === 'hidden') return false;
+            if (Number(getComputedStyle(item).opacity) === 0) return false;
             const r = item.getBoundingClientRect();
             return (
-              r.top < header.bottom - 1 ||
-              r.bottom > detail.top + 1 ||
+              (r.top < header.bottom && r.left < header.right) ||
+              r.bottom > map.bottom + 1 ||
               r.left < 0 ||
               r.right > innerWidth ||
               (r.left < history.right && r.bottom > history.top)
             );
           })
-          .map((el) => el.dataset.placeId ?? 'cat');
+          .map((el) => el.dataset.place);
       });
 
     for (const visit of travel.visits) {
       const button = page.locator(`[data-visit="${visit.id}"] button`);
       await button.evaluate((el: HTMLButtonElement) => el.click());
       await expect(button).toHaveAttribute('aria-pressed', 'true');
-      await expect(page.getByRole('status')).toContainText(visit.city);
+      await expect(marker).toHaveAttribute('data-place', visit.id);
+      expect(await cat.boundingBox()).toEqual(resting);
       await expect
         .poll(overlappingItems, {
           message: visit.id,
@@ -75,10 +71,12 @@ test('return visits retain both dates without remounting the companion', async (
   page,
 }) => {
   await page.goto('/whereabouts');
-  const pet = page.locator('[data-travelling-cat]');
+  const pet = page.locator('[data-keeper]');
   await expect(pet).toBeVisible();
   await page.locator('[data-visit="auckland-2024-11"] button').click();
   await expect(page.getByRole('status')).toContainText('November 2024');
+  const caption = page.locator('[data-map-caption]');
+  await expect(caption).toHaveText('November 2024');
   const first = await pet.elementHandle();
   const marker = page.locator('[data-selected-pin]');
   const before = await marker.boundingBox();
@@ -88,6 +86,7 @@ test('return visits retain both dates without remounting the companion', async (
     .locator('[data-visit="auckland-2024-10"] button')
     .evaluate((button: HTMLButtonElement) => button.click());
   await expect(page.getByRole('status')).toContainText('October 2024');
+  await expect(caption).toHaveText('October 2024');
   expect(await marker.boundingBox()).toEqual(before);
   expect(await first?.evaluate((el) => el.isConnected)).toBe(true);
   await expect(
@@ -145,4 +144,20 @@ test('arrows step from the visible focused stop after Tab and Shift+Tab', async 
   await page.keyboard.press('ArrowLeft');
   await expect(first).toBeFocused();
   await expect(first).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('hover previews a nearby stop without moving the ring or changing the date', async ({
+  page,
+}) => {
+  await page.goto('/whereabouts');
+  await page.locator('[data-stop="lazise-2026-10"]').click();
+  const pin = page.locator('[data-selected-pin]');
+  const before = await pin.boundingBox();
+  await page.locator('[data-stop="milan-2026-11"]').hover();
+  await expect(page.locator('[data-preview]')).toHaveCount(1);
+  await expect(pin).toHaveAttribute('data-place', 'lazise-2026-10');
+  await expect(page.locator('[data-map-caption]')).toHaveText('October 2026');
+  expect(await pin.boundingBox()).toEqual(before);
+  await page.mouse.move(0, 0);
+  await expect(page.locator('[data-preview]')).toHaveCount(0);
 });

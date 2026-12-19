@@ -1,15 +1,26 @@
 import styles from './home.module.css';
 
-function Eye({ x }: { x: number }) {
+interface HeadStyles {
+  head?: string;
+  pupil?: string;
+  lid?: string;
+}
+
+function Eye({ x, extra }: { x: number; extra: HeadStyles }) {
   return (
     <g className={styles.socket} transform={`translate(${x} 48)`}>
       <g className={styles.eye}>
         <circle r="9" fill="#ffc23c" />
-        <ellipse fill="#0a090a" rx="3" ry="5" className={styles.pupil} />
+        <ellipse
+          fill="#0a090a"
+          rx="3"
+          ry="5"
+          className={`${styles.pupil} ${extra.pupil ?? ''}`}
+        />
       </g>
       <path
         d="M-7 1Q0 6 7 1"
-        className={styles.lid}
+        className={`${styles.lid} ${extra.lid ?? ''}`}
         fill="none"
         stroke="#ffbd45"
         strokeWidth="2.25"
@@ -19,7 +30,7 @@ function Eye({ x }: { x: number }) {
   );
 }
 
-function Paw({ x }: { x: number }) {
+export function Paw({ x }: { x: number }) {
   return (
     <g className={styles.paw} transform={`translate(${x} 53)`}>
       <path
@@ -60,7 +71,13 @@ export function Cat() {
   );
 }
 
-export function CatHead({ prefix }: { prefix: string }) {
+export function CatHead({
+  prefix,
+  extra = {},
+}: {
+  prefix: string;
+  extra?: HeadStyles;
+}) {
   return (
     <>
       <defs>
@@ -102,7 +119,7 @@ export function CatHead({ prefix }: { prefix: string }) {
       </defs>
       <g
         data-head=""
-        className={styles.head}
+        className={`${styles.head} ${extra.head ?? ''}`}
         filter={`url(#${prefix}-edge)`}
         fill={`url(#${prefix}-shade)`}
       >
@@ -117,8 +134,8 @@ export function CatHead({ prefix }: { prefix: string }) {
           className={styles.ear}
           d="M90 34C94 25 96 2 92 1Q84 0 67 18Z"
         />
-        <Eye x={40} />
-        <Eye x={70} />
+        <Eye extra={extra} x={40} />
+        <Eye extra={extra} x={70} />
       </g>
     </>
   );

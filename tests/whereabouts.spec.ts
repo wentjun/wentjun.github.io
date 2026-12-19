@@ -6,9 +6,6 @@ const history = [...travel.visits].sort((a, b) =>
   b.month.localeCompare(a.month)
 );
 const current = travel.currentLocation;
-const countries = [
-  ...new Set([current.country, ...history.map((v) => v.country)]),
-];
 const pinCount = new Set(
   [current, ...history].map((v) => `${v.city}/${v.country}`)
 ).size;
@@ -22,11 +19,11 @@ const list = (page: Page) => page.getByRole('main', { name: 'Travel journal' });
 const row = (page: Page, id: string) => page.locator(`[data-visit="${id}"]`);
 const stop = (page: Page, id: string) =>
   page.locator(`button[data-stop="${id}"]`);
-const map = (page: Page) => page.getByRole('figure', { name: 'Map of places' });
+const map = (page: Page) => page.locator('[data-travel-map]');
 
 async function openPage(page: Page) {
   await page.goto('/whereabouts');
-  await expect(map(page).locator('[data-place-id]')).toHaveCount(pinCount);
+  await expect(map(page).locator('[data-place]')).toHaveCount(pinCount);
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -63,7 +60,7 @@ test('navigates from home and back, including browser history', async ({
   await expect(cat).toHaveAttribute('aria-pressed', String(!night));
   await page.goBack();
   await expect(page).toHaveURL(/\/whereabouts$/);
-  await expect(map(page).locator('[data-place-id]')).toHaveCount(pinCount);
+  await expect(map(page).locator('[data-place]')).toHaveCount(pinCount);
 });
 
 test('keeps every visit searchable, grouped with its own date and country', async ({
@@ -105,9 +102,6 @@ test('keeps every visit searchable, grouped with its own date and country', asyn
   ]);
   await expect(stop(page, 'stockholm-2016-08')).toHaveAccessibleDescription(
     'Lived here'
-  );
-  await expect(map(page).locator('path[data-country]')).toHaveCount(
-    countries.length
   );
   await expect(page.locator('header a')).toHaveCount(1);
   if (browserName === 'chromium') {
@@ -215,7 +209,7 @@ test('the history updates the country highlight and keeps dense destinations dis
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('status')).toContainText(visit.city);
-    await expect(map(page).locator('path[data-active="true"]')).toHaveAttribute(
+    await expect(map(page).locator('canvas[data-country]')).toHaveAttribute(
       'data-country',
       visit.country
     );
@@ -382,10 +376,8 @@ test('forced colors distinguish the selected pin from the wall and other pins', 
   await openPage(page);
   const atlas = page.locator('[data-atlas]');
   const pin = atlas.locator('[data-selected-pin]');
-  const other = atlas
-    .locator('[data-place-id]:not([data-selected-pin])')
-    .first();
-  await expect(atlas.locator('canvas')).toBeHidden();
+  const other = atlas.locator('[data-place]:not([data-selected-pin])').first();
+  await expect(atlas.locator(':scope > canvas')).toBeHidden();
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
     const background = (el: HTMLElement) =>
@@ -595,7 +587,7 @@ test('preloads the map only on whereabouts and renders the record without JavaSc
     await expect(row(page, history[0].id)).toContainText(history[0].city);
     await expect(row(page, 'milan-2026-11')).toContainText('November 2026');
     await expect(row(page, 'lazise-2026-10')).toContainText('October 2026');
-    await expect(map(page).locator('noscript svg')).toBeVisible();
+    await expect(map(page).locator('svg[data-fallback]')).toBeVisible();
     const last = history[history.length - 1];
     await row(page, last.id).scrollIntoViewIfNeeded();
     await expect(row(page, last.id)).toBeInViewport();
@@ -643,62 +635,30 @@ for (const width of [320, 768, 1024, 1440]) {
   });
 }
 
-test('keeps pins anchored to the map during interrupted pans', async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await openPage(page);
-  const initial = await map(page)
-    .locator(`[data-place-id="${current.id}"]`)
-    .elementHandle();
-  if (!initial) throw new Error('Missing current pin');
-  for (const visit of history.slice(0, 3)) {
-    await row(page, visit.id).getByRole('button').click();
-    const measurements = await page.evaluate(async (place) => {
-      const image = document.querySelector('[data-travel-map] svg image');
-      const pin = document.querySelector<HTMLElement>(
-        `[data-travel-map] [data-place-id="${place.id}"]`
-      );
-      if (!image || !pin) throw new Error('Missing map geometry');
-      const samples = [];
-      for (let i = 0; i < 8; i++) {
-        await new Promise(requestAnimationFrame);
-        const land = image.getBoundingClientRect();
-        const point = {
-          x: land.x + ((place.longitude + 180) / 360) * land.width,
-          y: land.y + ((90 - place.latitude) / 180) * land.height,
-        };
-        const bounds = pin.getBoundingClientRect();
-        samples.push(
-          Math.hypot(
-            point.x - bounds.x - bounds.width / 2,
-            point.y - bounds.y - bounds.height / 2
-          )
-        );
-      }
-      return samples;
-    }, current);
-    expect(Math.max(...measurements)).toBeLessThan(1);
-    expect(await initial.evaluate((el) => el.isConnected)).toBe(true);
-  }
+test('names an offscreen Paris without moving the ring', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const visit = history[history.length - 1];
-  await row(page, visit.id).getByRole('button').click();
-  await expect(map(page).locator('[data-selected-pin]')).toHaveAttribute(
-    'data-place-id',
-    visit.id
+  await page.goto('/whereabouts');
+  const city = page.locator('[data-stop="paris-2017-07"]');
+  await city.click();
+  const ring = page.locator('[data-selected-pin]');
+  const before = await ring.boundingBox();
+  await city.evaluate((el) => {
+    const journal = el.closest('main');
+    if (!journal) throw new Error('Missing journal');
+    journal.scrollBy(
+      0,
+      el.getBoundingClientRect().bottom -
+        journal.getBoundingClientRect().top +
+        2
+    );
+  });
+  await expect(page.locator('[data-map-caption]')).toHaveText(
+    'Paris · July 2017'
   );
-  expect(
-    await map(page)
-      .locator('[data-selected-pin]')
-      .evaluate((el) => {
-        if (!el.parentElement) throw new Error('Missing map camera');
-        return getComputedStyle(el.parentElement).transitionDuration;
-      })
-  ).toBe('0s');
+  await expect(ring).toHaveAttribute('data-place', 'paris-2017-07');
+  expect(await ring.boundingBox()).toEqual(before);
 });
-
 for (const width of [390, 1440]) {
   test(`places the initial pin correctly without a post-load shift at ${width}px`, async ({
     page,
@@ -707,7 +667,7 @@ for (const width of [390, 1440]) {
     await page.addInitScript(() => {
       const observer = new MutationObserver(() => {
         const pin = document.querySelector(
-          '[data-travel-map] [data-current="true"]'
+          '[data-travel-map] [data-selected-pin]'
         );
         if (!pin) return;
         const bounds = pin.getBoundingClientRect();
@@ -725,7 +685,7 @@ for (const width of [390, 1440]) {
         | { x: number; y: number }
         | undefined;
       const pin = document.querySelector(
-        '[data-travel-map] [data-current="true"]'
+        '[data-travel-map] [data-selected-pin]'
       );
       if (!initial || !pin) throw new Error('Initial pin was not observed');
       const samples = [];
@@ -744,3 +704,20 @@ for (const width of [390, 1440]) {
     expect(displacement).toBeLessThan(1);
   });
 }
+
+test('the first home selection observes the journal fade immediately after hydration', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPage(page);
+  const caption = page.locator('[data-map-caption]');
+  await expect(caption).toHaveCount(0);
+  await list(page).evaluate((el) => {
+    el.scrollTop = 12;
+  });
+  await expect(caption).toHaveText('Singapore', { timeout: 1000 });
+  await list(page).evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  await expect(caption).toHaveCount(0);
+});

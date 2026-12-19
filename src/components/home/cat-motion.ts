@@ -1,13 +1,6 @@
 import { soft } from './lighting';
 
-export type CatBody = {
-  play: (action: 'flick' | 'hunt' | 'nap' | 'wake' | 'arrival') => void;
-  stop: () => void;
-  night: () => boolean;
-};
-
 type Gesture =
-  | 'hunt'
   | 'ear'
   | 'tail'
   | 'shift'
@@ -18,7 +11,6 @@ type Gesture =
   | 'switch'
   | 'rise';
 type Timer =
-  | 'curious'
   | 'end'
   | 'open'
   | 'blink'
@@ -41,8 +33,7 @@ function parts(cat: HTMLElement) {
 export function createCatMotion(
   cat: HTMLElement,
   reduced: MediaQueryList,
-  restGaze: () => void,
-  body?: CatBody
+  restGaze: () => void
 ) {
   const { head, ears, tail } = parts(cat);
   const original = tail?.getAttribute('d') ?? '';
@@ -154,11 +145,6 @@ export function createCatMotion(
     );
   }
   function flick() {
-    if (body) {
-      start('tail', 1480);
-      body.play('flick');
-      return;
-    }
     start('tail', 1150);
     // Move the tip slightly later than the bend. Keep the root anchored.
     motion(
@@ -210,10 +196,6 @@ export function createCatMotion(
       now < restUntil
     )
       return;
-    if (body) {
-      body.stop();
-      curious();
-    }
     const repeat = now - lastPet <= 8500;
     if (repeat) restUntil = now + 11500;
     lastPet = now;
@@ -320,31 +302,16 @@ export function createCatMotion(
       }
     );
   }
-  // The atlas cat can investigate its pin without delaying its nap.
-  function curious(delay = 9000 + Math.random() * 4000) {
-    if (!body || !awake()) return;
-    after('curious', delay, () => {
-      if (current || performance.now() < restUntil) {
-        curious(800);
-        return;
-      }
-      start('hunt', 2010);
-      body.play('hunt');
-      curious(18000 + Math.random() * 6000);
-    });
-  }
   function nap() {
     if (current) {
       after('sleep', 2100, nap);
       return;
     }
-    cancel('curious');
     cancel('blink');
     cancel('idle');
     leave();
     restGaze();
     attr('asleep', true);
-    body?.play('nap');
   }
   function wake() {
     if (!active()) return;
@@ -352,24 +319,19 @@ export function createCatMotion(
     if (!awake()) {
       attr('asleep', false);
       start('rise', 900);
-      body?.play('wake');
-      curious();
       attr('rising', true);
       nextBlink(5000);
       idle(true);
     }
     after(
       'sleep',
-      (body?.night() ?? cat.getAttribute('aria-pressed') === 'true')
-        ? 18000
-        : 45000,
+      cat.getAttribute('aria-pressed') === 'true' ? 18000 : 45000,
       nap
     );
   }
   function stop() {
     for (const id of timers.values()) clearTimeout(id);
     timers.clear();
-    body?.stop();
     finish();
     restGaze();
   }
@@ -389,7 +351,6 @@ export function createCatMotion(
     nextBlink(3600);
     idle(true);
     wake();
-    curious();
   }
   function flash() {
     if (!active() || !awake() || (current && current !== 'notice')) return;
@@ -415,6 +376,11 @@ export function createCatMotion(
     return true;
   }
   const api = {
+    slowBlink() {
+      if (!active()) return;
+      wake();
+      blink('slow');
+    },
     pet,
     approach,
     linger,
@@ -427,7 +393,6 @@ export function createCatMotion(
     breeze,
     track: () => {
       cancel('relax');
-      if (body) curious();
     },
   };
 

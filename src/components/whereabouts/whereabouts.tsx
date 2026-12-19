@@ -1,13 +1,20 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { preload } from 'react-dom';
 import { InitialLighting, useThemeColor } from '../home/initial-lighting';
 import { carryLight } from '../home/light-preference';
 import { attachAtlasLight } from './atlas-light';
 import Journal from './journal';
-import { buildJourneys } from './journeys';
+import { buildJourneys, journeyMemory } from './journeys';
+import Keeper from './keeper';
 import { currentLocation, formatMonth, getVisitState, visits } from './places';
 import TravelMap from './travel-map';
 import { useTravelStory } from './use-travel-story';
@@ -22,9 +29,11 @@ const stateLabels = {
 
 export default function Whereabouts({
   initialMonth,
+  countryNames,
   countryPaths,
 }: {
   initialMonth: string;
+  countryNames: Record<string, string>;
   countryPaths: Record<string, string>;
 }) {
   // Include the map hint in the initial HTML, before viewport measurement.
@@ -65,10 +74,23 @@ export default function Whereabouts({
   }, []);
   const reader = useTravelStory(groups, currentLocation);
   const { selectedId, listRef, pace } = reader;
-  const mapScrollRef = useRef<HTMLElement>(null);
-  const headerRef = useRef<HTMLElement>(null);
-  const detailRef = useRef<HTMLDivElement>(null);
+  const [homeArrival, setHomeArrival] = useState(0);
+  const onSettled = useCallback((id: string) => {
+    if (id === currentLocation.id) setHomeArrival((count) => count + 1);
+  }, []);
   const selectedVisit = visits.find((v) => v.id === selectedId);
+  const journey =
+    selectedVisit && groups.find((g) => g.items.includes(selectedVisit));
+  const other =
+    journey &&
+    journeyMemory(
+      groups,
+      journey.id,
+      currentMonth,
+      selectedId,
+      reader.remembered.get(journey.id)
+    )?.destination;
+  const paired = other && groups.find((g) => g.items.includes(other));
   const selectedPlace = selectedVisit ?? currentLocation;
   const stateLabel = stateLabels[getVisitState(selectedVisit, currentMonth)];
 
@@ -92,15 +114,16 @@ export default function Whereabouts({
         Skip to content
       </a>
       <TravelMap
+        interactive={interactive}
         countryPaths={countryPaths}
         selected={selectedPlace}
-        scrollRef={mapScrollRef}
-        historyPanelRef={listRef}
-        headerRef={headerRef}
-        detailRef={detailRef}
+        reader={reader}
+        countryNames={countryNames}
+        journey={journey}
+        paired={paired}
+        onSettled={onSettled}
       />
-      <div ref={detailRef} data-map-boundary="" className={styles.boundary} />
-      <header ref={headerRef} className={styles.header}>
+      <header className={styles.header}>
         <h1 className={styles.sr}>Whereabouts</h1>
         <Link
           className={styles.brand}
@@ -133,20 +156,19 @@ export default function Whereabouts({
         interactive={interactive}
       />
       <footer className={styles.edge}>
-        {interactive && selectedVisit && (
-          <button
-            className={styles.return}
-            type="button"
-            aria-label={`Back to ${currentLocation.city}`}
-            onClick={() => {
+        {interactive && (
+          <Keeper
+            current={currentLocation}
+            selectedId={selectedId}
+            pace={pace}
+            homeArrival={homeArrival}
+            onReturn={() => {
               reader.select(currentLocation.id);
               listRef.current
                 ?.querySelector<HTMLButtonElement>('button[data-stop]')
                 ?.focus({ preventScroll: true });
             }}
-          >
-            {currentLocation.city}
-          </button>
+          />
         )}
       </footer>
       <div

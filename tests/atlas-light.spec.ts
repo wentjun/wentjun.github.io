@@ -62,14 +62,12 @@ test('selecting a visit changes the map but keeps the Singapore wall', async ({
   await page.goto('/whereabouts');
   const atlas = page.locator('[data-atlas]');
   await expect(atlas).toHaveAttribute('data-rendered', '');
-  const canvas = atlas.locator('canvas');
+  const canvas = atlas.locator(':scope > canvas');
   const before = await canvas.evaluate((wall: HTMLCanvasElement) =>
     wall.toDataURL()
   );
   await page.locator('[data-visit="seogwipo-2026-05"] button').click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Seogwipo'
-  );
+  await expect(page.getByRole('status')).toContainText('Seogwipo');
   await expect(atlas).toHaveCSS('color-scheme', 'light');
   expect(
     await canvas.evaluate(
@@ -90,20 +88,26 @@ test('the atlas follows the room through golden hour, night and sunrise without 
   const atlas = page.locator('[data-atlas]');
   const still = () =>
     atlas.evaluate((el) => getComputedStyle(el, '::before').backgroundImage);
-  await expect(page.locator('[data-place-id]').first()).toBeAttached();
+  await expect(page.locator('[data-selected-pin]').first()).toBeAttached();
   await expect.poll(still).toContain('/1110.webp');
   await expect(atlas).toHaveCSS('color-scheme', 'light');
+  const wash = () =>
+    page
+      .locator('[data-travel-map]')
+      .evaluate((el) => Number(getComputedStyle(el, '::before').opacity));
+  expect(await wash()).toBeCloseTo(0.675, 3);
   const gold = await edgeColor(page);
   await page.clock.fastForward(40 * 60000);
   await expect.poll(still).toContain('/1150.webp');
   await expect(atlas).toHaveCSS('color-scheme', 'dark');
+  expect(await wash()).toBeCloseTo(0.535, 3);
   const dusk = await edgeColor(page);
   expect(dusk).not.toBe('#121e2e');
   await page.clock.fastForward(12 * 3600000 + 5 * 60000);
   await expect.poll(still).toContain('/435.webp');
   await expect(atlas).toHaveCSS('color-scheme', 'light');
   expect(new Set([gold, dusk, await edgeColor(page)]).size).toBe(3);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Singapore');
+  await expect(page.getByRole('status')).toContainText('Singapore');
 });
 
 test('a daytime override follows the atlas wordmark and expires after a missed day', async ({
@@ -149,6 +153,11 @@ test('a direct visit has night lighting before hydration and keeps the pin clear
     expect(await edgeColor(page)).toBe('#121e2e');
     const visit = page.locator('[data-visit="seogwipo-2026-05"]');
     await expect(visit).toContainText('Seogwipo');
+    await expect(page.locator('[data-fallback]')).toBeVisible();
+    await expect(page.locator('[data-selected-pin]')).toHaveCSS(
+      'width',
+      '11px'
+    );
     await expect(visit.getByRole('button')).toHaveCount(0);
     expect(
       await atlas.evaluate(
@@ -165,7 +174,9 @@ test('a direct visit has night lighting before hydration and keeps the pin clear
   await page.locator('[data-visit="seogwipo-2026-05"] button').click();
   await expect(page.getByRole('status')).toContainText('May 2026');
   const pin = await page.locator('[data-selected-pin]').boundingBox();
-  const detail = await page.getByRole('status').boundingBox();
+  const detail = await page
+    .locator('[data-visit="seogwipo-2026-05"]')
+    .boundingBox();
   if (!pin || !detail) throw new Error('Missing map pin or date');
   expect(pin.y + pin.height).toBeLessThanOrEqual(detail.y);
 });

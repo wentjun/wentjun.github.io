@@ -1,114 +1,89 @@
 import { expect, test } from '@playwright/test';
-import { createCameraMotion } from '../src/components/whereabouts/travel-camera';
+import { buildJourneys } from '../src/components/whereabouts/journeys';
+import {
+  currentLocation,
+  type Visit,
+  visits,
+} from '../src/components/whereabouts/places';
+import { layoutJourney } from '../src/components/whereabouts/travel-camera';
 
-function harness() {
-  let time = 0;
-  let id = 0;
-  const pending = new Map<number, FrameRequestCallback>();
-  let frame = { x: 600, y: 180, scale: 10 };
-  const motion = createCameraMotion(
-    frame,
-    (next) => {
-      frame = next;
-    },
-    {
-      now: () => time,
-      request: (callback) => {
-        pending.set(++id, callback);
-        return id;
-      },
-      cancel: (handle) => {
-        pending.delete(handle);
-      },
-    }
-  );
-  return {
-    motion,
-    frame: () => frame,
-    pending: () => pending.size,
-    step(ms: number) {
-      time += ms;
-      const callbacks = [...pending.values()];
-      pending.clear();
-      for (const callback of callbacks) callback(time);
-    },
-  };
+const groups = buildJourneys(visits);
+function lookup(id: string) {
+  const place = visits.find((v) => v.id === id);
+  const group = groups.find((g) => g.items.some((v) => v.id === id));
+  if (!place || !group) throw new Error(id);
+  return { place, group };
 }
-
-test('rapid selections barely move or widen the map before the final flight', () => {
-  const h = harness();
-  for (const x of [200, 850, 220, 790]) {
-    h.motion.move({ x, y: 180, scale: 10 }, 1000);
-    h.step(72);
-    expect(Math.abs(h.frame().x - 600)).toBeLessThan(6);
-    expect(h.frame().scale).toBeGreaterThan(9.9);
+test('uses the approved home framing on desktop and phone', () => {
+  for (const compact of [true, false]) {
+    const view = layoutJourney(
+      420,
+      310,
+      compact,
+      currentLocation,
+      undefined,
+      undefined
+    );
+    expect(view.goal.x).toBeCloseTo(420 * (compact ? 0.5 : 0.54));
+    expect(view.goal.y).toBeCloseTo(310 * (compact ? 0.55 : 0.49));
+    expect(view.cam.zy).toBeCloseTo(310 / 2.42);
   }
-  h.step(648);
-  expect(h.frame()).toEqual({ x: 790, y: 180, scale: 10 });
-  expect(h.pending()).toBe(0);
 });
-
-test('distant camera travel briefly widens and settles at the original detail', () => {
-  const h = harness();
-  const target = { x: 200, y: 140, scale: 10 };
-  h.motion.move(target, 1000);
-  h.step(350);
-  expect(h.frame().scale).toBeLessThan(10);
-  expect(h.frame().scale).toBeGreaterThanOrEqual(7.5);
-  expect(h.frame().x).toBeGreaterThan(target.x);
-  expect(h.frame().x).toBeLessThan(600);
-  h.step(1000);
-  expect(h.frame()).toEqual(target);
-  expect(h.pending()).toBe(0);
+test('frames paired journeys together, keeping a single pin per city and an exact repeat date', () => {
+  const a = lookup('milan-2026-11'),
+    b = lookup('milan-2017-06');
+  const view = layoutJourney(390, 300, true, a.place, a.group, b.group);
+  const repeat = layoutJourney(390, 300, true, b.place, b.group, a.group, view);
+  expect(repeat.scene).toBe(view.scene);
+  expect(repeat.cam).toBe(view.cam);
+  expect(repeat.repeat).toBe(true);
+  expect(
+    repeat.pins.filter((p) => p.site.city === 'Milan').map((p) => p.site)
+  ).toEqual([b.place]);
+  for (const place of [...a.group.items, ...b.group.items]) {
+    const pin = view.pins.find(
+      (p) => p.site.city === place.city && p.site.country === place.country
+    );
+    expect(pin?.x).toBeGreaterThan(0);
+    expect(pin?.x).toBeLessThan(390);
+    expect(pin?.y).toBeGreaterThan(45);
+    expect(pin?.y).toBeLessThan(300);
+  }
 });
-
-test('nearby moves only pan and repeated coordinates schedule no motion', () => {
-  const h = harness();
-  h.motion.move(h.frame(), 1000);
-  expect(h.pending()).toBe(0);
-  const target = { x: 590, y: 180, scale: 10 };
-  h.motion.move(target, 1000);
-  h.step(150);
-  expect(h.frame().scale).toBe(10);
-  h.step(1000);
-  h.motion.move({ ...target }, 1000);
-  expect(h.pending()).toBe(0);
+test('repeated Auckland stops keep the same camera and ring', () => {
+  const { place, group } = lookup('auckland-2024-10');
+  const view = layoutJourney(510, 345, false, place, group, undefined);
+  const other = layoutJourney(
+    510,
+    345,
+    false,
+    lookup('auckland-2024-11').place,
+    group,
+    undefined,
+    view
+  );
+  expect(other.cam).toBe(view.cam);
+  expect(other.goal.x).toEqual(view.goal.x);
+  expect(other.goal.y).toEqual(view.goal.y);
 });
-
-test('interrupts from the visible frame and only settles at the latest selection', () => {
-  const h = harness();
-  h.motion.move({ x: 200, y: 140, scale: 10 }, 1000);
-  h.step(200);
-  const interrupted = { ...h.frame() };
-  const latest = { x: 650, y: 190, scale: 10 };
-  h.motion.move(latest, 1000);
-  expect(h.frame()).toEqual(interrupted);
-  expect(h.pending()).toBe(1);
-  h.step(0);
-  expect(h.frame()).toEqual(interrupted);
-  h.step(1000);
-  expect(h.frame()).toEqual(latest);
-  h.step(1000);
-  expect(h.frame()).toEqual(latest);
-  expect(h.pending()).toBe(0);
-});
-
-test('reduced motion cancels a flight and applies the destination directly', () => {
-  const h = harness();
-  h.motion.move({ x: 200, y: 140, scale: 10 }, 1000);
-  h.step(200);
-  const target = { x: 650, y: 190, scale: 10 };
-  h.motion.move(target, 1000, true);
-  expect(h.frame()).toEqual(target);
-  expect(h.pending()).toBe(0);
-  h.step(1000);
-  expect(h.frame()).toEqual(target);
-});
-
-test('visits less than three screen pixels apart settle at their exact coordinates', () => {
-  const h = harness();
-  const target = { x: 600.1, y: 180.1, scale: 10 };
-  h.motion.move(target, 1000);
-  expect(h.frame()).toEqual(target);
-  expect(h.pending()).toBe(0);
+test('centres dateline crossings on the short arc and handles coincident polar points', () => {
+  const a: Visit = { ...visits[0], longitude: 179, latitude: 10 };
+  const b: Visit = { ...visits[1], longitude: -179, latitude: 10 };
+  for (const polar of [false, true]) {
+    if (polar) {
+      a.longitude = b.longitude;
+      a.latitude = b.latitude = 90;
+    }
+    const [group] = buildJourneys(
+      [a, b].map((v) => ({ ...v, tripId: 'fixture' }))
+    );
+    const first = layoutJourney(390, 300, true, a, group, undefined);
+    const second = layoutJourney(390, 300, true, b, group, undefined, first);
+    for (const { cam, goal } of [first, second]) {
+      expect(cam.zy).toBeGreaterThan(100);
+      expect(goal.x).toBeGreaterThan(0);
+      expect(goal.x).toBeLessThan(390);
+      expect(goal.y).toBeCloseTo(165);
+    }
+  }
 });

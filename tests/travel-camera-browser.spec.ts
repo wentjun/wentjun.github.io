@@ -1,111 +1,127 @@
 import { expect, type Page, test } from '@playwright/test';
-import {
-  currentLocation,
-  type Place,
-  visits,
-} from '../src/components/whereabouts/places';
+import { visits } from '../src/components/whereabouts/places';
 
-const distance = (a: Place, b: Place) =>
-  Math.hypot(a.longitude - b.longitude, a.latitude - b.latitude);
-const distant = [...visits].sort(
-  (a, b) => distance(b, currentLocation) - distance(a, currentLocation)
-)[0];
-const latest = visits.find(
-  (visit) =>
-    distance(visit, currentLocation) > 5 &&
-    distance(visit, currentLocation) < 30
-);
-
-async function select(page: Page, place: Place) {
-  // Native click avoids Playwright scrolling the scroll-driven history first.
+async function select(page: Page, id: string) {
   await page
-    .locator(`[data-visit="${place.id}"] button`)
-    .evaluate((button: HTMLButtonElement) => button.click());
-  await expect(
-    page.locator(`[data-visit="${place.id}"] button`)
-  ).toHaveAttribute('aria-pressed', 'true');
-}
-
-async function geometry(page: Page, selected: Place) {
-  return page.evaluate(
-    ({ selected, entries }) => {
-      const land = document
-        .querySelector('[data-travel-map] svg image')
-        ?.getBoundingClientRect();
-      if (!land) throw new Error('Missing land');
-      const errors = [
-        ...document.querySelectorAll<HTMLElement>(
-          '[data-travel-map] [data-place-id]'
-        ),
-      ].map((pin) => {
-        const place = pin.hasAttribute('data-selected-pin')
-          ? selected
-          : entries.find((entry) => entry.id === pin.dataset.placeId);
-        if (!place) throw new Error('Missing place');
-        const bounds = pin.getBoundingClientRect();
-        return Math.hypot(
-          land.x +
-            ((place.longitude + 180) / 360) * land.width -
-            bounds.x -
-            bounds.width / 2,
-          land.y +
-            ((90 - place.latitude) / 180) * land.height -
-            bounds.y -
-            bounds.height / 2
-        );
-      });
-      return {
-        width: land.width,
-        x: land.x,
-        y: land.y,
-        error: Math.max(...errors),
-      };
-    },
-    { selected, entries: [currentLocation, ...visits] }
+    .locator(`[data-stop="${id}"]`)
+    .evaluate((el: HTMLButtonElement) => el.click());
+  await expect(page.locator('[data-selected-pin]')).toHaveAttribute(
+    'data-place',
+    id
   );
 }
 
 for (const width of [390, 1440]) {
-  test(`keeps land and pins aligned through a widened flight, interruption and reduced motion at ${width}px`, async ({
+  test(`blocked detailed coastlines retain aligned fallback through interrupted flights at ${width}px`, async ({
     page,
   }) => {
-    if (!latest) throw new Error('Record needs a nearby destination');
+    await page.route('**/whereabouts/geometry.json', (route) => route.abort());
     await page.setViewportSize({ width, height: 900 });
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.clock.install();
     await page.goto('/whereabouts');
-    await expect(
-      page.locator('[data-travel-map] [data-place-id]').first()
-    ).toBeAttached();
-    await page.clock.pauseAt(new Date(Date.now() + 1000));
-    const initial = await geometry(page, currentLocation);
-    await select(page, distant);
-    for (let i = 0; i < 4; i++) {
-      await page.clock.runFor(64);
-      const frame = await geometry(page, distant);
-      expect(frame.error).toBeLessThan(1);
-      expect(frame.width).toBeLessThan(initial.width);
+    const map = page.locator('[data-travel-map]');
+    const moving = map.locator('[data-moving]');
+    for (const id of ['paris-2017-07', 'seogwipo-2026-05']) {
+      await select(page, id);
+      await expect(moving).toHaveAttribute('data-moving', 'true');
+      const visit = visits.find((v) => v.id === id);
+      if (!visit) throw new Error('Missing visit');
+      const fallback = map.locator('[data-fallback]').last();
+      await expect(fallback).toBeVisible();
+      await expect(fallback.locator('path')).toHaveAttribute(
+        'data-country',
+        visit.country
+      );
+      const error = await map
+        .locator('[data-selected-pin]')
+        .evaluate(async (pin, visit) => {
+          const image = pin.parentElement?.querySelector('image');
+          if (!image) throw new Error('Missing fallback');
+          const samples = [];
+          for (let i = 0; i < 5; i++) {
+            await new Promise(requestAnimationFrame);
+            const land = image.getBoundingClientRect(),
+              p = pin.getBoundingClientRect();
+            samples.push(
+              Math.hypot(
+                land.x +
+                  (land.width * (visit.longitude + 180)) / 360 -
+                  p.x -
+                  p.width / 2,
+                land.y +
+                  (land.height * (90 - visit.latitude)) / 180 -
+                  p.y -
+                  p.height / 2
+              )
+            );
+          }
+          return Math.max(...samples);
+        }, visit);
+      expect(error).toBeLessThan(1);
     }
-    await select(page, latest);
-    await page.clock.runFor(120);
-    expect((await geometry(page, latest)).error).toBeLessThan(1);
-    await page.clock.runFor(1000);
-    const settled = await geometry(page, latest);
-    expect(settled.width).toBeCloseTo(initial.width, 1);
-    await page.clock.runFor(1000);
-    expect(await geometry(page, latest)).toEqual(settled);
-    await select(page, distant);
-    await page.clock.runFor(160);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    // Media-query change delivery is asynchronous; keep animation time paused
-    // so settling here proves a direct update, not a completed flight.
+    await expect(moving).toHaveAttribute('data-moving', 'false');
     await expect
-      .poll(async () => (await geometry(page, distant)).width)
-      .toBeCloseTo(initial.width, 1);
-    const reduced = await geometry(page, distant);
-    expect(reduced.width).toBeCloseTo(initial.width, 1);
-    expect(reduced.error).toBeLessThan(1);
-    await page.clock.runFor(1000);
-    expect(await geometry(page, distant)).toEqual(reduced);
+      .poll(() =>
+        map.evaluate((el) => el.getAnimations({ subtree: true }).length)
+      )
+      .toBe(0);
+    const ring = map.locator('[data-selected-pin]');
+    const bounds = await ring.boundingBox();
+    await page.waitForTimeout(800);
+    expect(await ring.boundingBox()).toEqual(bounds);
+    await expect(ring).toHaveAttribute('data-place', 'seogwipo-2026-05');
   });
 }
+
+test('paints detailed land and settles immediately on resize during a flight', async ({
+  page,
+}) => {
+  await page.goto('/whereabouts');
+  const chart = page.locator('canvas[data-country]').last();
+  await expect(chart).toBeVisible();
+  expect(
+    await chart.evaluate((el: HTMLCanvasElement) =>
+      el
+        .getContext('2d')
+        ?.getImageData(0, 0, el.width, el.height)
+        .data.some((v) => v > 0)
+    )
+  ).toBe(true);
+  await select(page, 'paris-2017-07');
+  await expect(page.locator('[data-moving]')).toHaveAttribute(
+    'data-moving',
+    'true'
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('[data-moving]')).toHaveAttribute(
+    'data-moving',
+    'false'
+  );
+  await expect(chart).toHaveAttribute('data-country', 'France');
+  await expect(page.locator('[data-selected-pin]')).toHaveAttribute(
+    'data-place',
+    'paris-2017-07'
+  );
+});
+
+test('corrupt visible geometry falls back to the 50m coastline without breaking selections', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route('**/whereabouts/geometry.json', (route) =>
+    route.fulfill({ json: [['Singapore', 102, 0, 105, 3, 'invalid!']] })
+  );
+  const response = page.waitForResponse('**/whereabouts/geometry.json');
+  await page.goto('/whereabouts');
+  await response;
+  await expect(page.locator('[data-moving]')).toBeAttached();
+  await expect(page.locator('[data-fallback]')).toBeVisible();
+  await select(page, 'paris-2017-07');
+  await expect(page.locator('[data-fallback] path').last()).toHaveAttribute(
+    'data-country',
+    'France'
+  );
+  expect(errors).toEqual([]);
+});
