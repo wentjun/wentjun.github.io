@@ -353,7 +353,6 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
           event.target instanceof HTMLElement ? event.target : null;
         const entry = target?.closest<HTMLElement>('[data-entry]');
         const visible = entry && target && inView(target);
-        const origin = (visible && target?.dataset.stop) || live;
         let next: string | undefined;
         switch (event.key) {
           case 'Home':
@@ -371,10 +370,18 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
             break;
           }
           case 'ArrowLeft':
-          case 'ArrowRight':
-            next =
-              ids[ids.indexOf(origin) + (event.key === 'ArrowLeft' ? -1 : 1)];
+          case 'ArrowRight': {
+            const right = event.key === 'ArrowRight';
+            if (visible && target.matches('[data-trip] h2 button')) {
+              // A journey heading sits just before its first stop in reading order.
+              const first = groups[nodes.indexOf(entry) - 1].items[0].id;
+              next = right ? first : ids[ids.indexOf(first) - 1];
+            } else {
+              const origin = (visible && target.dataset.stop) || live;
+              next = ids[ids.indexOf(origin) + (right ? 1 : -1)];
+            }
             break;
+          }
           default:
             return;
         }

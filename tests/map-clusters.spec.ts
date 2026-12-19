@@ -128,6 +128,32 @@ test('the keyboard reaches the oldest visit and returns home without leaving the
   await expect(page.getByRole('status')).toContainText('Currently in');
 });
 
+for (const [key, destination] of [
+  ['ArrowRight', 'guangzhou-2026-08'],
+  ['ArrowLeft', 'milan-2026-11'],
+] as const) {
+  test(`${key} steps from the focused China heading while Singapore is selected`, async ({
+    page,
+  }) => {
+    await page.goto('/whereabouts');
+    const guangzhou = page.locator('button[data-stop="guangzhou-2026-08"]');
+    const china = page.locator('[data-trip]').filter({ has: guangzhou });
+    await guangzhou.focus();
+    await pressTab(page, 'backward');
+    await expect(china.locator('h2 button')).toBeFocused();
+    await expect(page.getByRole('status')).toContainText('Currently in');
+
+    await page.keyboard.press(key);
+    const stop = page.locator(`[data-stop="${destination}"]`);
+    await expect(stop).toBeFocused();
+    await expect(stop).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-selected-pin]')).toHaveAttribute(
+      'data-place',
+      destination
+    );
+  });
+}
+
 test('arrows step from the visible focused stop after Tab and Shift+Tab', async ({
   page,
 }) => {
