@@ -46,7 +46,7 @@ pnpm test:e2e tests/portfolio.spec.ts tests/home-interactions.spec.ts tests/cat.
 pnpm test:e2e tests/atlas-light.spec.ts tests/whereabouts.spec.ts tests/map-clusters.spec.ts tests/travelling-cat.spec.ts tests/travel-*.spec.ts
 ```
 
-With `pnpm dev` running, check the development controls and run the homepage accessibility scan.
+With `pnpm dev` running, check the development controls and run the accessibility scan.
 
 ```sh
 TEST_ROOM_DEBUG=1 PLAYWRIGHT_BASE_URL=http://localhost:3000 pnpm test:e2e tests/room-debug.spec.ts
@@ -55,12 +55,20 @@ pnpm test:a11y
 
 For a production scan, run `pnpm build`, start `node scripts/serve-test-export.cjs` and use
 `PLAYWRIGHT_BASE_URL=http://127.0.0.1:4173 pnpm test:a11y` in another terminal.
-The scanner runs axe in daylight and night lighting at four viewport sizes. It writes violations,
+The scanner runs axe at four viewport sizes in daylight and at night. Expect eight homepage
+results and 24 results for Whereabouts covering the current location, Venice in Italy
+and Paris on the 2017 journey. It writes violations,
 incomplete checks and page errors to `test-results/a11y/axe-audit.json` by default.
 Review incomplete results manually. Axe cannot reliably measure text against the rendered wall.
 At 320 × 480, check the heading at 19:03 and the bio at 06:20, 19:10 and 19:20 Singapore time.
 Keep the page open across 06:42 and 19:02 to check the automatic change in text color.
 The wall should ease through the switch even if the cat is tapped partway through.
+
+For Whereabouts, sample the selected ink, dates, caption and return button against
+the rendered background at 06:42, 06:45, 12:30, 19:02, 19:03, 19:10 and 23:00 Singapore
+time. Check both orientations with text enlarged to 150% and 200%. On an iPhone,
+try swiping over land and water, finding a city with Find on Page and following
+a linked date with VoiceOver. Browser emulation covers only part of that workflow.
 
 ## Production build
 
@@ -135,12 +143,27 @@ Whereabouts shares the homepage’s Singapore light cycle. The cat’s lighting 
 internal links in both directions and expires with the same Singapore period.
 The [atlas lighting](src/components/whereabouts/atlas-light.ts) uses the room’s existing stills and worker.
 
-Scroll or select a history row to explore. The map follows the history, and its pins and cat
-are decorative. With focus in the history, use the arrow keys to step through visits, Home
-to return to the current location and End to reach the oldest visit. The exported HTML
-lists the visits as plain text. Once JavaScript loads, each visit becomes a button.
+Scroll the journal or swipe vertically over the map to move between journeys.
+Select a country heading to recall a stop or a city to see its location.
+Linked dates jump between visits to the same place. Up and Down move between
+journeys, Left and Right step through stops, Home returns to the current location
+and End reaches the final stop. Curl and the current city share one return button.
 
-See the [travel editing guide](content/README.md) to update your whereabouts.
+The exported HTML includes all visits and their dates. Full dates and notes appear
+inline immediately with JavaScript disabled. When scripting is enabled the journal
+reserves space for the controls and restores the inline details if scripts have
+not loaded after three seconds. Once JavaScript loads,
+cities become buttons and the journal announces the selection. The map adds an
+exact date when the journal shows a range and repeats the city if it scrolls away.
+
+Edit only [content/travel.json](content/travel.json) for a travel update.
+The [editing guide](content/README.md) covers explicit trips, residence and dates.
+
+### Offline geography
+
+Only Whereabouts loads the map assets. The SVG covers first paint and remains
+available without JavaScript or if the detailed map fails to load. The canvas
+decodes visible polygons as the journal moves. Both layers use the same camera.
 
 The fallback map and country vocabulary use the [Natural Earth 50m country dataset](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_admin_0_countries.geojson),
 which is [public domain](https://www.naturalearthdata.com/about/terms-of-use/).
@@ -165,3 +188,6 @@ or their encoding. Travel edits use the checked-in asset directly.
 ```sh
 python3 scripts/generate-journey-map.py /path/to/ne_10m_admin_0_countries.geojson /path/to/ne_10m_lakes.geojson
 ```
+
+After regenerating either layer, run `pnpm test:e2e tests/travel-geometry.spec.ts tests/travel-camera-browser.spec.ts`
+and check the SVG fallback with `/whereabouts/geometry.json` blocked.

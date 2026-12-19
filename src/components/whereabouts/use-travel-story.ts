@@ -392,7 +392,9 @@ export function useTravelStory(groups: readonly Journey[], home: Place) {
       else reveal(live);
     }
     const observer = new ResizeObserver(measure);
-    observer.observe(list);
+    // The tail changes padding during reflow. Observe the viewport so
+    // resizing that padding does not feed back into the same observer.
+    observer.observe(list, { box: 'border-box' });
     for (const node of nodes) observer.observe(node);
     document.fonts.ready.then(() => {
       if (!signal.aborted) measure();

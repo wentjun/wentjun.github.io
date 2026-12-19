@@ -585,6 +585,7 @@ test('preloads the map only on whereabouts and renders the record without JavaSc
     );
     await expect(list(page).getByRole('button')).toHaveCount(0);
     await expect(row(page, history[0].id)).toContainText(history[0].city);
+    await expect(row(page, 'milan-2026-11').locator('time')).toBeVisible();
     await expect(row(page, 'milan-2026-11')).toContainText('November 2026');
     await expect(row(page, 'lazise-2026-10')).toContainText('October 2026');
     await expect(map(page).locator('svg[data-fallback]')).toBeVisible();
@@ -720,4 +721,120 @@ test('the first home selection observes the journal fade immediately after hydra
     el.scrollTop = 0;
   });
   await expect(caption).toHaveCount(0);
+});
+
+test('short city names stay whole on phones', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/whereabouts');
+  const venice = page.locator('[data-stop="venice-2026-11"]');
+  await expect(venice).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect((await venice.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect(
+    await venice.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getClientRects().length;
+    })
+  ).toBe(1);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Whereabouts'
+  );
+});
+
+test('a wide caption clears the journal text in side-by-side layout', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 480, height: 320 });
+  await openPage(page);
+  // Simulate a city that fills the maximum caption width at larger text sizes.
+  await page.addStyleTag({
+    content: 'html {font-size:200%} [data-map-caption] {width:100% !important}',
+  });
+  await stop(page, 'venice-2026-11').click();
+  const readingEdge = await list(page)
+    .locator('[data-entry]')
+    .first()
+    .evaluate((el) => el.getBoundingClientRect().right);
+  const caption = page.locator('[data-map-caption]');
+  await expect(caption).toBeVisible();
+  const bounds = await caption.boundingBox();
+  if (!bounds) throw new Error('Missing caption');
+  expect(bounds.x).toBeGreaterThanOrEqual(readingEdge);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(480);
+});
+
+test('the journal holds its position as plain text becomes controls', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let release = () => {};
+  const ready = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/_next/static/**/*.js*', async (route) => {
+    await ready;
+    await route.continue();
+  });
+  const entries = list(page).locator('[data-entry]');
+  const positions = () =>
+    entries.evaluateAll((els) =>
+      els.slice(0, 4).map((el) => Math.round(el.getBoundingClientRect().top))
+    );
+  let before: number[];
+  try {
+    await page.goto('/whereabouts', { waitUntil: 'commit' });
+    await expect(row(page, 'venice-2026-11')).toBeVisible();
+    await list(page).evaluate((el) =>
+      document.fonts
+        .load(`17px ${getComputedStyle(el).fontFamily}`)
+        .then(() => true)
+    );
+    await expect(list(page).getByRole('button')).toHaveCount(0);
+    before = await positions();
+  } finally {
+    release();
+  }
+  await expect(stop(page, 'venice-2026-11')).toBeVisible();
+  expect(await positions()).toEqual(before);
+});
+
+test('rotating after a date jump keeps focus without resize loops', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPage(page);
+  await stop(page, 'milan-2026-11').press('Enter');
+  await page.locator('[data-to="milan-2017-06"]').click();
+  const target = stop(page, 'milan-2017-06');
+  for (const [width, height] of [
+    [844, 390],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(target).toBeFocused();
+    await expect(target).toBeInViewport({ ratio: 1 });
+    await expect(target).toHaveAttribute('aria-pressed', 'true');
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve))
+        )
+    );
+  }
+  expect(errors).toEqual([]);
+});
+
+test('a failed script load leaves the full dates readable', async ({
+  page,
+}) => {
+  await page.route('**/_next/static/**/*.js*', (route) => route.abort());
+  await page.goto('/whereabouts');
+  await expect(list(page).getByRole('button')).toHaveCount(0);
+  const date = row(page, 'venice-2026-11').locator('time');
+  await expect(date).toHaveText('November 2026');
+  await expect(date.locator('..')).toHaveCSS('position', 'static');
+  await expect(date).toBeInViewport();
 });

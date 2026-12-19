@@ -191,7 +191,12 @@ function Layers({
       <div className={styles.paper} ref={front}>
         {paper(view, true)}
         {interactive && !fast && view.selected === selected && (
-          <MapCaption view={view} listRef={listRef} journey={journey} />
+          <MapCaption
+            compact={compact}
+            view={view}
+            listRef={listRef}
+            journey={journey}
+          />
         )}
       </div>
     </div>
@@ -201,7 +206,7 @@ function Layers({
 export default function TravelMap(props: MapProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [size, measure] = useState<Size>();
-  const chunks = useGeography();
+  const chunks = useGeography(props.countryNames);
   useLayoutEffect(() => {
     const map = ref.current;
     if (!map) return;

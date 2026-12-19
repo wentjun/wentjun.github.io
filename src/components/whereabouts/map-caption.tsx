@@ -8,10 +8,12 @@ import styles from './whereabouts.module.css';
 // or hidden by a date range. Changes here never reframe the map.
 export default function MapCaption({
   view,
+  compact,
   listRef,
   journey,
 }: {
   view: View;
+  compact: boolean;
   listRef: RefObject<HTMLElement | null>;
   journey?: Journey;
 }) {
@@ -54,7 +56,7 @@ export default function MapCaption({
       if (date) observer.observe(date);
     };
     const resize = new ResizeObserver(measure);
-    resize.observe(list);
+    resize.observe(list, { box: 'border-box' });
     measure();
     return () => {
       resize.disconnect();
@@ -67,7 +69,8 @@ export default function MapCaption({
     const label = ref.current;
     const wrapper = label?.closest('[data-travel-map]');
     const brand = label?.closest('[data-atlas]')?.querySelector('header a');
-    if (!label || !wrapper || !brand) return;
+    const entry = listRef.current?.querySelector('[data-entry]');
+    if (!label || !wrapper || !brand || !entry) return;
     const {
       w,
       h,
@@ -75,9 +78,15 @@ export default function MapCaption({
       pins,
     } = view;
     const place = () => {
+      // The map extends beneath the journal's padding in landscape. Keep
+      // text clear of the actual reading column, even at large font sizes.
+      const map = wrapper.getBoundingClientRect();
+      const inset = compact
+        ? 0
+        : Math.max(0, entry.getBoundingClientRect().right - map.left);
+      label.style.setProperty('--reading-inset', `${inset}px`);
       const width = label.offsetWidth,
         height = label.offsetHeight;
-      const map = wrapper.getBoundingClientRect();
       const link = brand.getBoundingClientRect();
       // Prefer the space directly below the ring, then try the other sides.
       const possible = [
@@ -104,7 +113,7 @@ export default function MapCaption({
       }
       let best = Infinity;
       for (const [index, [u, v]] of possible.entries()) {
-        const left = clamp(u, 6, w - width - 6),
+        const left = clamp(u, inset + 6, w - width - 6),
           top = clamp(v, 5, h - height - 5);
         let score = Math.abs(u - left) + Math.abs(v - top);
         if (top + map.top < link.bottom) score += 100;
@@ -137,7 +146,7 @@ export default function MapCaption({
 
     resize.observe(brand);
     return () => resize.disconnect();
-  }, [view, caption]);
+  }, [view, caption, listRef, compact]);
   if (!caption) return null;
   return (
     <div className={styles.visitDate} data-map-caption="" ref={ref}>

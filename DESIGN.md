@@ -1,6 +1,6 @@
 ---
 name: "Wen Tjun — Singapore Light"
-description: "A room and travel atlas that follow Singapore light, with a black cat that plays with the map pin."
+description: "A room and travel journal that follow Singapore light. A black cat rests above the Singapore button."
 colors:
   daylight: "#cedbd8"
   day-ink: "#100f0e"
@@ -10,17 +10,18 @@ colors:
   night-contact: "#ffbc8b"
   atlas-dawn: "#abbfca"
   atlas-dusk: "#344761"
+  atlas-land-day: "#254a45"
+  atlas-land-night: "#b4cfcc"
+  journal-twilight: "#591306"
+  curl-seam: "#423a3d"
   cat: "#0a090a"
   cat-seam: "#3b343b"
   wall-transition: "#62788f"
   amber: "#ffc23c"
-  pale-mineral: "#e5eae9"
   deep-slate: "#243337"
   burnt-rust: "#a74425"
   warm-ivory: "#fff4e6"
   mist-rule: "#abb7b6"
-  sage-rule: "#a6b3b0"
-  marker-outline: "#81938f"
 typography:
   display:
     fontFamily: "var(--font-sans), Arial, sans-serif"
@@ -40,61 +41,46 @@ typography:
     fontWeight: 450
     lineHeight: 1.25
     letterSpacing: "-0.025em"
-  map-place:
-    fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "clamp(62px, 8vw, 130px)"
-    fontWeight: 725
-    lineHeight: 0.99
-    letterSpacing: "-0.04em"
-  map-place-compact:
-    fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "clamp(42px, 12.7vw, 72px)"
-    fontWeight: 725
-    lineHeight: 0.99
-    letterSpacing: "-0.04em"
   map-brand:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "1.625rem"
-    fontWeight: 740
-  map-brand-compact:
-    fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "1.3125rem"
-    fontWeight: 740
-  map-visit:
-    fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "1.3125rem"
-    fontWeight: 500
-  map-visit-compact:
-    fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "1.1875rem"
-    fontWeight: 500
+    fontSize: "clamp(1.2rem, 1.86vw, 1.9rem)"
+    fontWeight: 730
+    letterSpacing: "-0.04em"
   map-country:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "clamp(0.9375rem, 1.28vw + 0.9375rem - 15px, 1.25rem)"
-    fontWeight: 400
-  map-year-compact:
+    fontSize: "clamp(1.65rem, 2.4vw, 2.8rem)"
+    fontWeight: 640
+    lineHeight: 1.09
+    letterSpacing: "-0.04em"
+  map-visit:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "0.9375rem"
-    fontWeight: 620
-  map-attribution:
-    fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "0.75rem"
-    fontWeight: 400
-  map-status:
-    fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "clamp(1rem, 1.34vw + 1rem - 16px, 1.5rem)"
-    fontWeight: 460
-    lineHeight: 1.4
-  map-year:
+    fontSize: "clamp(1.14rem, 1.53vw, 1.66rem)"
+    fontWeight: 490
+    lineHeight: 1.63
+    letterSpacing: "-0.02em"
+  map-visit-compact:
     fontFamily: "var(--font-sans), Arial, sans-serif"
     fontSize: "1.0625rem"
-    fontWeight: 620
+    fontWeight: 490
+    lineHeight: 1.3
+    letterSpacing: "-0.02em"
   map-date:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "0.875rem"
-  map-date-compact:
+    fontSize: "clamp(0.875rem, 1.12vw, 1.18rem)"
+    fontWeight: 430
+    letterSpacing: "-0.014em"
+  map-caption:
     fontFamily: "var(--font-sans), Arial, sans-serif"
-    fontSize: "0.8125rem"
+    fontSize: "clamp(0.875rem, 1.12vw, 1.125rem)"
+    fontWeight: 550
+    lineHeight: 1.25
+    letterSpacing: "-0.014em"
+  map-return:
+    fontFamily: "var(--font-sans), Arial, sans-serif"
+    fontSize: "clamp(1.025rem, 1.31vw, 1.36rem)"
+    fontWeight: 620
+    lineHeight: 1.28
+    letterSpacing: "-0.029em"
 rounded:
   link-focus: "3px"
   cat-focus: "9px"
@@ -164,35 +150,32 @@ See the [room styles](src/components/home/home.module.css), [lighting schedule](
 
 ## Whereabouts
 
-On `/whereabouts`, the map, selected place and chronological history share the light of the homepage.
+The journal drives the map. On wide screens the reader scrolls through journeys on the left. On portrait phones the map sits above the journal. Short landscape keeps both columns. The arrow and Wen Tjun form a single home link. The page heading “Whereabouts” is available to screen readers.
 
-### Shared light and colors
+### Light and color
 
-[Atlas lighting](src/components/whereabouts/atlas-light.ts) follows the same Singapore clock, foliage and window projection as the room. At 53% opacity the wall shows through the water and leaves the coastlines legible. The time-matched still covers the first paint and the worker fallback. Reduced motion keeps the leaves still. Forced colors hide the wall.
+[Atlas lighting](src/components/whereabouts/atlas-light.ts) follows the room clock, stills and foliage. The cat’s choice follows links in either direction. Back, Forward and reload restore the light saved for that entry until the override expires. A direct visit follows Singapore time.
 
-The cat’s choice follows links between the two pages. Browser Back, Forward and reload restore the choice recorded on that entry. It expires when the natural light catches up or the local period ends. A direct visit follows Singapore time.
+The wall shows through open water. A soft wash behind the map peaks at 67.5% by day and 53.5% at night. Flat land uses translucent sage ink (`#254a45` by day, `#b4cfcc` at night). The active country gets a second pass. The edges fade toward the reader.
 
-Daylight uses warm black ink and brick red on pale blue-green. Night uses cool white and peach on deep blue. The background approaches `atlas-dawn` or `atlas-dusk` near the ink change.
-The sage map multiplies into daylight and sits at 68% opacity at night. Its edges soften behind the reading areas. Preserve the wall across the header, history, geography and title. Choosing a destination leaves the lighting unchanged.
+As the wall approaches its midtone, deepen the daylight accent from `#88220f` to `#591306` with `--dusk` in the journal and return button. Keep the pin brick red. Night uses peach `#ffbc8b`. In forced colors hide the wall and Curl. Use system Highlight for the selection dot and pin.
 
-### History and place names
+### Reading and selection
 
-The arrow and Wen Tjun form one home link. On wider screens the history runs down the left and the selected place sits below the map on the right. Phone portrait stacks the map and place above the history. Short landscape keeps both columns. The selected city uses the homepage typeface at weight 725 with tight tracking. The country sits beneath it unless it repeats the city. The status reads “Currently in”, “Was in” or “Heading to”, with a full month and year for a dated visit.
+[The journal](src/components/whereabouts/journal.tsx) begins with the explicit current location. Country headings and month ranges introduce each journey. A fine rule separates journeys. Set headings at weight 640, inline cities at 490 and dates at 430. Use smaller headings for multiple countries. Keep cities at 1.0625rem on phones and 1rem in short landscape. Give touch controls at least 44px of height. Keep each comma with its city and reserve 0.3em for it against the full column width.
 
-Scale the reading text and controls with the browser’s default font size. Keep the destination title sized to its column. Let the pinned year reserve its full line and move the month below the city as the column narrows. When enlarged text needs more than one screen, scrolling over the map moves the page and scrolling the list still moves through visits.
+The active heading has an accent dot. Underline the selected city. A visit can carry a note, a “Planned” marker or a “Lived here” description. Keep every visit in the exported HTML for Find. After hydration a polite status announces the selected place, exact date and applicable details. Check planned visits against the UTC month, independently of the Singapore lighting clock.
 
-At the top of the history, show the current location. As the list scrolls, select the first visit whose row centre clears the top fade and pin that visit’s year. Let the list stop anywhere without snapping. Keep the same visit when text scales, the viewport changes height or the device rotates. A fine line separates years. Ordinary rows rely on spacing. A 6px accent dot and heavier name mark the selected visit. Hovering another row only underlines its city. Keep the inset keyboard focus outline clear of both fades.
+[The reader](src/components/whereabouts/use-travel-story.ts) follows the journey at 31% of the journal height, capped at 114px from the top. Scroll freely without snapping. Wheel input and vertical swipes over land or water move the journal. Leave pinch zoom available. A city selects that visit. A heading recalls its last chosen city. Underlined dates jump to another visit and put keyboard focus on its city.
 
-When the atlas fits the screen, scrolling the list, rolling the wheel over the map or swiping vertically moves through the same chronological sequence. A row click selects an exact visit. Within the history, arrows step through visits, Home returns to the current location and End reaches the oldest visit. The footer offers a shortcut back to the current location and a Natural Earth credit when height permits. On short screens scroll to the top to return.
+Up and Down step between journeys. Left and Right step through stops in reading order. Home selects the current location and End selects the final stop. Tab moves focus independently. Keep focus clear of the fades as text reflows or the device rotates.
 
 ### Map and motion
 
-Each city and country pair has one geographic point. The history keeps every visit, including repeated dates at the same point. The 4.5px marks are illustrative. The active point has a 12px center and a thin outer ring. Let nearby marks overlap, keeping the inside of the selection ring clear. Keep dots and the cat out of the header, history and place text. The map has no clickable targets or extra list of destinations.
+[The camera](src/components/whereabouts/travel-camera.ts) frames a journey together with its linked journey when available. Keep this view stable within the pair. Nearby views move over 420ms. Large changes of distance or scale crossfade over 720ms. A fast swipe can skip intermediate views after an 86ms hold. A new choice cancels the previous transition. Resize and reduced motion settle immediately.
 
-The [travelling cat](src/components/whereabouts/travelling-cat.tsx) appears beside the selected ring once the camera settles. It faces the pin from the less crowded side. Its eyes follow the cursor across the page. A horizontal stroke over its head can prompt a blink. A vertical swipe still navigates. The [body animation](src/components/whereabouts/play-body.ts) keeps the feet planted while the cat reaches and flicks its tail. A return to Singapore gets a slow blink. After a quiet pause the cat can play again, then settle into a breathing nap. Reduced motion keeps a still pose. Forced colors hide the cat.
+Passive points share a location for repeated visits to the same city and country. Allow overlaps. Use 4.5px dots, 5.5px for journey stops and an 11px center with a fine outer ring for the selection. Hover or keyboard focus previews a visible point. A [caption](src/components/whereabouts/map-caption.tsx) supplies an exact date when a range or fade hides it. Include the city when it leaves the reading area. Keep the halo, clear the ring and reading column, and leave the camera in place.
 
-### Camera motion
+[Curl](src/components/whereabouts/keeper.tsx) stays above Singapore in one return button. The cat borrows the room’s face and paws, with a `#423a3d` seam on the curled body. Its eyes follow the pointer. A slow blink waits for the map to settle back home. Reduced motion keeps the pose still. Activating the button returns focus to the current location.
 
-**The Latest Selection Rule.** Each selection cancels the pending camera frame and starts from the current interpolated position. Stops less than three screen pixels apart settle immediately. Other nearby travel takes 420ms. Travel beyond one viewport width takes 720ms and widens progressively, capped at a 25% reduction in scale. To soften detours during a fast swipe, position uses quintic smootherstep (`t³ × (10 − 15t + 6t²)`) and widening follows `sin⁴(πt)`. The camera returns to the destination scale. Repeat visits to the same city share geometry and do not restart movement. Reduced motion, first measurement, and resize apply the destination immediately. Country highlighting fades over 450ms with `ease`, or changes instantly under reduced motion.
-
-Evidence: `src/components/whereabouts/whereabouts.module.css`, `whereabouts.tsx`, `travel-map.tsx`, `travel-camera.ts`, and `use-travel-story.ts`; `src/app/layout.tsx`; `src/styles/global.css`; `public/world-map.svg`; `scripts/generate-travel-map.py`.
+See the [styles](src/components/whereabouts/whereabouts.module.css), [Natural Earth layers](src/components/whereabouts/geography-layer.tsx) and [generation instructions](README.md#whereabouts).

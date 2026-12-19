@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import type { Chunk } from '../src/components/whereabouts/geography';
 import { visits } from '../src/components/whereabouts/places';
 
 async function select(page: Page, id: string) {
@@ -104,24 +105,35 @@ test('paints detailed land and settles immediately on resize during a flight', a
   );
 });
 
-test('corrupt visible geometry falls back to the 50m coastline without breaking selections', async ({
-  page,
-}) => {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.route('**/whereabouts/geometry.json', (route) =>
-    route.fulfill({ json: [['Singapore', 102, 0, 105, 3, 'invalid!']] })
-  );
-  const response = page.waitForResponse('**/whereabouts/geometry.json');
-  await page.goto('/whereabouts');
-  await response;
-  await expect(page.locator('[data-moving]')).toBeAttached();
-  await expect(page.locator('[data-fallback]')).toBeVisible();
-  await select(page, 'paris-2017-07');
-  await expect(page.locator('[data-fallback] path').last()).toHaveAttribute(
-    'data-country',
-    'France'
-  );
-  expect(errors).toEqual([]);
-});
+for (const damage of ['missing destination', 'corrupt visible polygon']) {
+  test(`detailed geometry with a ${damage} retains the 50m coastline through selection`, async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route('**/whereabouts/geometry.json', async (route) => {
+      const chunks: Chunk[] = await (await route.fetch()).json();
+      const json =
+        damage === 'missing destination'
+          ? chunks.filter(([name]) => name !== 'France')
+          : chunks.map((chunk) =>
+              chunk[0] === 'Singapore'
+                ? [...chunk.slice(0, 5), 'invalid!']
+                : chunk
+            );
+      await route.fulfill({ json });
+    });
+    const response = page.waitForResponse('**/whereabouts/geometry.json');
+    await page.goto('/whereabouts');
+    await (await response).finished();
+    await expect(page.locator('[data-moving]')).toBeAttached();
+    await expect(page.locator('[data-fallback]')).toBeVisible();
+    await select(page, 'paris-2017-07');
+    await expect(page.locator('[data-fallback] path').last()).toHaveAttribute(
+      'data-country',
+      'France'
+    );
+    expect(errors).toEqual([]);
+  });
+}

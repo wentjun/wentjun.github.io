@@ -4,26 +4,29 @@ import { currentLocation as home } from './places';
 import type { View } from './travel-camera';
 import styles from './whereabouts.module.css';
 
-export function useGeography() {
+export function useGeography(countryNames: Record<string, string>) {
   const [chunks, setChunks] = useState<Chunk[]>();
   useEffect(() => {
     const controller = new AbortController();
     fetch('/whereabouts/geometry.json', { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
-        if (
-          !controller.signal.aborted &&
-          Array.isArray(data) &&
-          data.length &&
-          data.every((chunk) => Array.isArray(chunk) && chunk.length === 6)
-        )
+        if (controller.signal.aborted || !Array.isArray(data)) return;
+        // A partial export can still parse. Check coverage once, without
+        // decoding polygons that are outside the visible map.
+        const available = new Set<string>();
+        for (const chunk of data) {
+          if (!Array.isArray(chunk) || chunk.length !== 6) return;
+          available.add(chunk[0]);
+        }
+        if (Object.values(countryNames).every((name) => available.has(name)))
           setChunks(data);
       })
       .catch(() => {
         /* Keep the Natural Earth 50m map on network or parse errors. */
       });
     return () => controller.abort();
-  }, []);
+  }, [countryNames]);
   return chunks;
 }
 

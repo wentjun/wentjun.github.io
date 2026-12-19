@@ -122,7 +122,9 @@ export default function Journal({
               {date}
             </button>
           ) : (
-            <time dateTime={destination.month}>{date}</time>
+            <time className={styles.remember} dateTime={destination.month}>
+              {date}
+            </time>
           )}
           {suffix}
         </span>
@@ -208,9 +210,13 @@ export default function Journal({
                           {v.city}
                         </button>
                       ) : (
-                        <span>
-                          {v.city} <time dateTime={v.month}>{date}</time>
-                          {v.note && ` · ${v.note}`}
+                        <span className={styles.stop}>
+                          {v.city}
+                          <span className={styles.details}>
+                            {' '}
+                            <time dateTime={v.month}>{date}</time>
+                            {v.note && ` · ${v.note}`}
+                          </span>
                         </span>
                       )}
                       {planned && (

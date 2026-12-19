@@ -180,3 +180,32 @@ test('a direct visit has night lighting before hydration and keeps the pin clear
   if (!pin || !detail) throw new Error('Missing map pin or date');
   expect(pin.y + pin.height).toBeLessThanOrEqual(detail.y);
 });
+
+test('twilight deepens the journal and return accent without recoloring the pin', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.setFixedTime(at('19:02'));
+  await page.goto('/whereabouts');
+  const city = page.locator('[data-stop="venice-2026-11"]');
+  await city.click();
+  const accent = await page
+    .locator('[aria-pressed=true], footer button')
+    .evaluateAll((elements) =>
+      elements.map((el) => {
+        const ctx = document.createElement('canvas').getContext('2d');
+        if (!ctx) throw new Error('Missing color sampler');
+        ctx.fillStyle = getComputedStyle(el).color;
+        ctx.fillRect(0, 0, 1, 1);
+        return [...ctx.getImageData(0, 0, 1, 1).data];
+      })
+    );
+  expect(accent).toEqual([
+    [89, 19, 6, 255],
+    [89, 19, 6, 255],
+  ]);
+  await expect(page.locator('[data-selected-pin]')).toHaveCSS(
+    'background-color',
+    'rgb(136, 34, 15)'
+  );
+});

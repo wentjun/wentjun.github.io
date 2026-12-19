@@ -62,3 +62,63 @@ test('increased text spacing keeps the name, bio and controls usable on a narrow
     await expect(link).toHaveCSS('outline-style', 'solid');
   }
 });
+
+test('forced colors retain the journal selection dot and keyboard focus', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+  await page.goto('/whereabouts');
+  const city = page.locator('[data-stop="venice-2026-11"]');
+  await city.press('Enter');
+  await expect(city).toBeFocused();
+  await expect(city).toHaveCSS('outline-style', 'solid');
+  await expect(city).toHaveCSS('text-decoration-line', 'underline');
+  const dot = await page.locator('[data-current=true] h2').evaluate((el) => {
+    const style = getComputedStyle(el, '::before');
+    return {
+      background: style.backgroundColor,
+      width: parseFloat(style.width),
+    };
+  });
+  await expect(page.locator('[data-selected-pin]')).toHaveCSS(
+    'background-color',
+    dot.background
+  );
+  expect(dot.background).not.toBe('rgba(0, 0, 0, 0)');
+  expect(dot.width).toBeGreaterThan(0);
+});
+
+test('increased spacing keeps city and date controls inside the narrow journal', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/whereabouts');
+  await page.addStyleTag({
+    content: `
+    main * { line-height:1.5 !important; letter-spacing:.12em !important; word-spacing:.16em !important; }
+    main p { margin-bottom:2em !important; }
+  `,
+  });
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator('[data-stop="milan-2026-11"]').press('Enter');
+  await page.locator('[data-to="milan-2017-06"]').press('Enter');
+  const target = page.locator('[data-stop="milan-2017-06"]');
+  await expect(target).toBeFocused();
+  await expect(target).toBeInViewport({ ratio: 1 });
+  const clipped = await page.locator('main').evaluate((list) => {
+    const column = list.getBoundingClientRect();
+    return [...list.querySelectorAll('button')]
+      .filter((el) => {
+        const box = el.getBoundingClientRect();
+        return (
+          box.left < column.left ||
+          box.right > column.right ||
+          box.height < 44 ||
+          el.scrollWidth > el.clientWidth + 1
+        );
+      })
+      .map((el) => el.textContent);
+  });
+  expect(clipped).toEqual([]);
+});

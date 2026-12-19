@@ -31,6 +31,11 @@
   --accent: #ffbc8b;
   color-scheme: dark;
 }
+/* The journal needs darker red just before the light changes. Keep the
+   daylight accent on the map, where a pale ring separates it from land. */
+.page:not([data-dark]) :is(.journeys, .edge) {
+  --accent: color-mix(in srgb, #88220f, #591306 var(--dusk));
+}
 .page ::selection {
   color: var(--paper);
   background: var(--ink);
@@ -245,10 +250,35 @@
   font-weight: 430;
   letter-spacing: -0.014em;
 }
-.journeys h2 button {
+.journeys h2 :is(button, span) {
   text-align: left;
   text-wrap: balance;
   max-width: 100%;
+}
+.journeys :where(h2) > span {
+  display: inline-block;
+  min-height: 44px;
+  align-content: center;
+}
+/* During hydration keep the full dates and notes available to assistive
+   technology without changing the line breaks. If scripts fail to load,
+   restore them inline. With scripting disabled they are inline immediately. */
+@media (scripting: enabled) {
+  .journeys[tabindex="0"] {
+    --details-position: absolute;
+    animation: revealDetails 0s 3s forwards;
+  }
+  @keyframes revealDetails {
+    to {
+      --details-position: static;
+    }
+  }
+  .details {
+    position: var(--details-position, static);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
 }
 .entry:not([data-countries="1"]) .entryHead {
   row-gap: 0.32rem;
@@ -321,6 +351,8 @@
 }
 .memory .remember {
   font-weight: 580;
+}
+.memory button.remember {
   text-decoration-line: underline;
   text-underline-offset: 0.19em;
   text-decoration-thickness: 1px;
@@ -408,7 +440,7 @@
     margin-top: 2px;
     line-height: 1.35;
   }
-  .places .together:has(button) {
+  .places .together:has(.stop) {
     white-space: nowrap;
     position: relative;
     min-width: 44px;
@@ -420,6 +452,7 @@
   .entry .stop,
   .entry .memory .remember {
     display: inline-block;
+    align-content: center;
     min-height: 44px;
     overflow-wrap: anywhere;
     touch-action: manipulation;
@@ -632,7 +665,7 @@
   width: max-content;
   text-wrap: balance;
   overflow-wrap: anywhere;
-  max-width: min(19em, 88%);
+  max-width: min(19em, 88%, calc(100% - var(--reading-inset, 0px) - 12px));
   font-size: clamp(0.875rem, 1.12vw, 1.125rem);
   font-weight: 550;
   letter-spacing: -0.014em;
