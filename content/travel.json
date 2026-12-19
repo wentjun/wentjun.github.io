@@ -256,15 +256,6 @@
       "longitude": 34.83
     },
     {
-      "id": "auckland-2024-11",
-      "city": "Auckland",
-      "country": "New Zealand",
-      "month": "2024-11",
-      "latitude": -36.85,
-      "longitude": 174.76,
-      "tripId": "new-zealand-2024"
-    },
-    {
       "id": "waitomo-2024-11",
       "city": "Waitomo",
       "country": "New Zealand",
@@ -921,36 +912,29 @@
       "longitude": -5.84
     },
     {
-      "id": "tromso-2017-04",
-      "city": "Tromsø",
+      "id": "a-lofoten-2017-04",
+      "city": "Å",
       "country": "Norway",
       "month": "2017-04",
-      "latitude": 69.65,
-      "longitude": 18.96
+      "latitude": 67.88,
+      "longitude": 12.98
     },
     {
-      "id": "sortland-2017-04",
-      "city": "Sortland",
+      "id": "reine-2017-04",
+      "city": "Reine",
       "country": "Norway",
       "month": "2017-04",
-      "latitude": 68.7,
-      "longitude": 15.41
+      "latitude": 67.93,
+      "longitude": 13.09
     },
+
     {
-      "id": "unstad-2017-04",
-      "city": "Unstad",
+      "id": "hamnoy-2017-04",
+      "city": "Hamnøy",
       "country": "Norway",
       "month": "2017-04",
-      "latitude": 68.27,
-      "longitude": 13.58
-    },
-    {
-      "id": "ramberg-2017-04",
-      "city": "Ramberg",
-      "country": "Norway",
-      "month": "2017-04",
-      "latitude": 68.09,
-      "longitude": 13.23
+      "latitude": 67.95,
+      "longitude": 13.13
     },
     {
       "id": "nusfjord-2017-04",
@@ -961,28 +945,36 @@
       "longitude": 13.35
     },
     {
-      "id": "hamnoy-2017-04",
-      "city": "Hamnøy",
+      "id": "ramberg-2017-04",
+      "city": "Ramberg",
       "country": "Norway",
       "month": "2017-04",
-      "latitude": 67.95,
-      "longitude": 13.13
+      "latitude": 68.09,
+      "longitude": 13.23
     },
     {
-      "id": "reine-2017-04",
-      "city": "Reine",
+      "id": "unstad-2017-04",
+      "city": "Unstad",
       "country": "Norway",
       "month": "2017-04",
-      "latitude": 67.93,
-      "longitude": 13.09
+      "latitude": 68.27,
+      "longitude": 13.58
     },
     {
-      "id": "a-lofoten-2017-04",
-      "city": "Å",
+      "id": "sortland-2017-04",
+      "city": "Sortland",
       "country": "Norway",
       "month": "2017-04",
-      "latitude": 67.88,
-      "longitude": 12.98
+      "latitude": 68.7,
+      "longitude": 15.41
+    },
+    {
+      "id": "tromso-2017-04",
+      "city": "Tromsø",
+      "country": "Norway",
+      "month": "2017-04",
+      "latitude": 69.65,
+      "longitude": 18.96
     },
     {
       "id": "malmo-2017-04",
