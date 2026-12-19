@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import type { DebugRef } from './atlas-debug';
 import { Fallback, Geography, useGeography } from './geography-layer';
 import type { Journey } from './journeys';
 import MapCaption from './map-caption';
@@ -13,6 +14,7 @@ import type { useTravelStory } from './use-travel-story';
 import styles from './whereabouts.module.css';
 
 interface MapProps {
+  debug?: DebugRef;
   interactive: boolean;
   reader: ReturnType<typeof useTravelStory>;
   selected: Place;
@@ -34,6 +36,7 @@ interface Frame {
 }
 
 function Layers({
+  debug,
   interactive,
   reader,
   selected,
@@ -62,6 +65,7 @@ function Layers({
   const latest = useRef(selected);
   const fast = pace === 'fast';
   useLayoutEffect(() => {
+    if (debug) debug.current.view = view;
     const changed = latest.current !== selected;
     latest.current = selected;
     // A swipe can reverse before the hold expires. If the requested
@@ -75,7 +79,7 @@ function Layers({
         Number(fx.effect?.getTiming().duration) - Number(fx.currentTime);
       if (remaining > 125) fx.updatePlaybackRate(Math.min(6, remaining / 115));
     }
-  }, [selected, view, onSettled, fast]);
+  }, [selected, view, onSettled, fast, debug]);
 
   // Let a fast swipe skip transient journeys. Explicit activations, resizing,
   // hiding the tab and enabling reduced motion all flush the hold.

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { createBreeze } from './breeze';
 import type { createCatMotion } from './cat-motion';
+import DebugTime from './debug-time';
 import home from './home.module.css';
 import styles from './room-debug.module.css';
 
@@ -40,14 +41,7 @@ const effects = {
   paws: 'Paw shadows',
   leaves: 'Leaf shadows',
 };
-const times = { Dawn: 405, Noon: 750, Golden: 1110, Night: 0 };
 const sections = ['Time', 'Cat', 'Effects'] as const;
-
-function clock(value: number) {
-  return [Math.floor(value / 60), Math.floor(value % 60)]
-    .map((n) => String(n).padStart(2, '0'))
-    .join(':');
-}
 
 function read({ motion, breeze, reduced, getTime }: Controls) {
   const { minute, override, fixed } = getTime();
@@ -209,41 +203,11 @@ function RoomPanel({ controls }: { controls: Controls }) {
             ))}
           </div>
           <section data-open={tab === 'Time'}>
-            <div className={styles.row}>
-              <label htmlFor="sg-minute">
-                <span>{clock(state.minute)}</span> SGT
-              </label>
-              <button
-                type="button"
-                onClick={() => time(null)}
-                title="Follow Singapore time"
-                aria-pressed={state.mode === 'Live'}
-              >
-                {state.mode === 'Live' ? 'Live' : 'Go live'}
-              </button>
-            </div>
-            <input
-              id="sg-minute"
-              aria-label="Singapore time"
-              aria-valuetext={`${clock(state.minute)} SGT`}
-              type="range"
-              min="0"
-              max="1439"
-              value={state.minute}
-              onChange={(e) => time(e.currentTarget.valueAsNumber)}
+            <DebugTime
+              minute={state.minute}
+              live={state.mode === 'Live'}
+              onChange={time}
             />
-            <div className={styles.grid}>
-              {Object.entries(times).map(([name, value]) => (
-                <button
-                  key={name}
-                  type="button"
-                  aria-pressed={state.minute === value && state.mode !== 'Live'}
-                  onClick={() => time(value)}
-                >
-                  {name}
-                </button>
-              ))}
-            </div>
           </section>
           <section data-open={tab === 'Cat'}>
             <div className={styles.row}>

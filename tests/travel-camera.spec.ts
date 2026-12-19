@@ -51,13 +51,24 @@ test('frames paired journeys together, keeping a single pin per city and an exac
   }
 });
 test('repeated Auckland stops keep the same camera and ring', () => {
-  const { place, group } = lookup('auckland-2024-10');
+  // Keep this case independent of whether the journal lists a return flight.
+  const place: Visit = {
+    id: 'arrival',
+    city: 'Auckland',
+    country: 'New Zealand',
+    latitude: -36.85,
+    longitude: 174.76,
+    month: '2024-10',
+    tripId: 'nz',
+  };
+  const departure = { ...place, id: 'departure', month: '2024-11' };
+  const [group] = buildJourneys([departure, place]);
   const view = layoutJourney(510, 345, false, place, group, undefined);
   const other = layoutJourney(
     510,
     345,
     false,
-    lookup('auckland-2024-11').place,
+    departure,
     group,
     undefined,
     view

@@ -1,0 +1,143 @@
+@media (min-width: 901px) {
+  .docked {
+    width: calc(100% - 328px);
+  }
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  color-scheme: light;
+}
+.panel > section {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-inline: 4px;
+  margin-inline: -4px;
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+}
+.tabs,
+.actions {
+  display: flex;
+  gap: 5px;
+  margin-top: 10px;
+}
+.tabs button,
+.actions button {
+  flex: 1;
+  padding: 0 5px;
+  line-height: 1.2;
+}
+.panel h2 {
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  font-size: 17px;
+  margin: 0;
+}
+.choice,
+.month label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 580;
+}
+.month {
+  display: flex;
+  gap: 8px;
+  align-items: end;
+  margin-top: 11px;
+}
+.month label {
+  flex: 1;
+}
+.panel :is(select, input[type="month"]) {
+  background: #fffdf8;
+  color: inherit;
+  font: inherit;
+  font-weight: 450;
+  min-width: 0;
+  width: 100%;
+  min-height: 36px;
+  border: 1px solid #d6d2c6;
+  border-radius: 6px;
+  padding: 0 7px;
+}
+.panel select:focus-visible {
+  outline: 2px solid #9b3514;
+  outline-offset: 2px;
+}
+.hint,
+.list span {
+  color: #635e54;
+  font-size: 13px;
+  font-weight: 440;
+  line-height: 1.45;
+}
+.hint {
+  margin: 5px 0 15px;
+}
+.list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.list li + li {
+  margin-top: 6px;
+}
+.list button {
+  display: grid;
+  width: 100%;
+  gap: 2px;
+  padding: 9px 11px;
+  text-align: left;
+  justify-content: stretch;
+}
+.details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 9px;
+  margin: 14px 0 22px;
+  font-size: 13px;
+}
+.details dt {
+  color: #635e54;
+}
+.details dd {
+  margin: 0;
+  text-align: right;
+}
+@media (max-width: 900px) {
+  .tabs {
+    margin-top: 4px;
+  }
+  .panel {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .panel button,
+  .panel select,
+  .panel input[type="month"] {
+    min-height: 42px;
+  }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  .panel > section {
+    padding-bottom: 54px;
+  }
+  .panel[data-tab="Curl"] > section {
+    padding-bottom: 8px;
+  }
+  .panel[data-tab="Curl"] {
+    top: 0;
+    bottom: auto;
+    height: auto;
+    padding-top: max(6px, env(safe-area-inset-top));
+  }
+}
+@media (max-width: 900px) and (orientation: landscape) {
+  .panel[data-tab="Map"] {
+    left: 0;
+    right: auto;
+  }
+}

@@ -73,24 +73,28 @@ test('return visits retain both dates without remounting the companion', async (
   await page.goto('/whereabouts');
   const pet = page.locator('[data-keeper]');
   await expect(pet).toBeVisible();
-  await page.locator('[data-visit="auckland-2024-11"] button').click();
-  await expect(page.getByRole('status')).toContainText('November 2024');
+  await page.locator('[data-visit="milan-2026-11"] button').click();
+  await expect(page.getByRole('status')).toContainText('November 2026');
   const caption = page.locator('[data-map-caption]');
-  await expect(caption).toHaveText('November 2024');
+  await expect(caption).toHaveText('November 2026');
   const first = await pet.elementHandle();
   const marker = page.locator('[data-selected-pin]');
   const before = await marker.boundingBox();
   // Native activation avoids Playwright scrolling through the intervening
   // visits before the click. That would legitimately move the camera away.
   await page
-    .locator('[data-visit="auckland-2024-10"] button')
+    .locator('[data-visit="milan-2017-06"] button')
     .evaluate((button: HTMLButtonElement) => button.click());
-  await expect(page.getByRole('status')).toContainText('October 2024');
-  await expect(caption).toHaveText('October 2024');
+  await expect(page.getByRole('status')).toContainText('June 2017');
+  // The earlier trip's single date is visible in the journal.
+  await expect(
+    page.locator('[data-trip]:has([data-stop="milan-2017-06"]) time').first()
+  ).toHaveText('June 2017');
+  await expect(caption).toHaveCount(0);
   expect(await marker.boundingBox()).toEqual(before);
   expect(await first?.evaluate((el) => el.isConnected)).toBe(true);
   await expect(
-    page.locator('[data-visit="auckland-2024-10"] button')
+    page.locator('[data-visit="milan-2017-06"] button')
   ).toHaveAttribute('aria-pressed', 'true');
 });
 test('the keyboard reaches the oldest visit and returns home without leaving the list', async ({

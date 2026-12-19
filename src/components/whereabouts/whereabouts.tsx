@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -11,6 +13,7 @@ import {
 import { preload } from 'react-dom';
 import { InitialLighting, useThemeColor } from '../home/initial-lighting';
 import { carryLight } from '../home/light-preference';
+import type { AtlasTools } from './atlas-debug';
 import { attachAtlasLight } from './atlas-light';
 import Journal from './journal';
 import { buildJourneys, journeyMemory } from './journeys';
@@ -19,6 +22,11 @@ import { currentLocation, formatMonth, getVisitState, visits } from './places';
 import TravelMap from './travel-map';
 import { useTravelStory } from './use-travel-story';
 import styles from './whereabouts.module.css';
+
+const DebugPanel =
+  process.env.NODE_ENV === 'development'
+    ? lazy(() => import('./atlas-debug'))
+    : null;
 
 const groups = buildJourneys(visits);
 const stateLabels = {
@@ -39,15 +47,22 @@ export default function Whereabouts({
   // Include the map hint in the initial HTML, before viewport measurement.
   preload('/world-map.svg', { as: 'image' });
 
+  const tools = useRef<AtlasTools>({});
+  const debug = process.env.NODE_ENV === 'development' ? tools : undefined;
   const atlas = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     if (atlas.current && canvas.current)
-      return attachAtlasLight(atlas.current, canvas.current);
-  }, []);
+      return attachAtlasLight(atlas.current, canvas.current, debug);
+  }, [debug]);
   useThemeColor(atlas);
 
-  const [currentMonth, setCurrentMonth] = useState(initialMonth);
+  const [liveMonth, setCurrentMonth] = useState(initialMonth);
+  const [previewMonth, setPreviewMonth] = useState('');
+  const currentMonth =
+    debug && /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(previewMonth)
+      ? previewMonth
+      : liveMonth;
   const [interactive, setInteractive] = useState(false);
   useEffect(() => {
     setInteractive(true);
@@ -95,95 +110,116 @@ export default function Whereabouts({
   const stateLabel = stateLabels[getVisitState(selectedVisit, currentMonth)];
 
   return (
-    <div
-      className={styles.page}
-      data-atlas=""
-      data-pace={pace}
-      ref={atlas}
-      suppressHydrationWarning
-    >
-      <InitialLighting />
-      <canvas
-        ref={canvas}
-        className={styles.light}
-        width={768}
-        height={512}
-        inert
-      />
-      <a className={styles.skip} href="#main">
-        Skip to content
-      </a>
-      <TravelMap
-        interactive={interactive}
-        countryPaths={countryPaths}
-        selected={selectedPlace}
-        reader={reader}
-        countryNames={countryNames}
-        journey={journey}
-        paired={paired}
-        onSettled={onSettled}
-      />
-      <header className={styles.header}>
-        <h1 className={styles.sr}>Whereabouts</h1>
-        <Link
-          className={styles.brand}
-          href="/"
-          prefetch={false}
-          onNavigate={carryLight}
-          aria-label="Wen Tjun, back to home"
-        >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path d="M2 12h19m-7-7 7 7-7 7" />
-          </svg>
-          Wen Tjun
-        </Link>
-      </header>
-      <Journal
-        groups={groups}
-        reader={reader}
-        currentMonth={currentMonth}
-        interactive={interactive}
-      />
-      <footer className={styles.edge}>
-        {interactive && (
-          <Keeper
-            current={currentLocation}
-            selectedId={selectedId}
-            pace={pace}
-            homeArrival={homeArrival}
-            onReturn={() => {
-              reader.select(currentLocation.id);
-              listRef.current
-                ?.querySelector<HTMLButtonElement>('button[data-stop]')
-                ?.focus({ preventScroll: true });
-            }}
-          />
-        )}
-      </footer>
+    <>
       <div
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        className={styles.sr}
+        className={styles.page}
+        data-atlas=""
+        data-pace={pace}
+        ref={atlas}
+        suppressHydrationWarning
       >
-        {stateLabel} {selectedPlace.city}
-        {selectedPlace.city !== selectedPlace.country &&
-          `, ${selectedPlace.country}`}
-        {selectedVisit && ` · ${formatMonth(selectedVisit.month)}`}
-        {selectedVisit?.isResidence && ' · Lived here'}
-        {selectedVisit?.note && ` · ${selectedVisit.note}`}
+        <InitialLighting />
+        <canvas
+          ref={canvas}
+          className={styles.light}
+          width={768}
+          height={512}
+          inert
+        />
+        <a className={styles.skip} href="#main">
+          Skip to content
+        </a>
+        <TravelMap
+          debug={debug}
+          interactive={interactive}
+          countryPaths={countryPaths}
+          selected={selectedPlace}
+          reader={reader}
+          countryNames={countryNames}
+          journey={journey}
+          paired={paired}
+          onSettled={onSettled}
+        />
+        <header className={styles.header}>
+          <h1 className={styles.sr}>Whereabouts</h1>
+          <Link
+            className={styles.brand}
+            href="/"
+            prefetch={false}
+            onNavigate={carryLight}
+            aria-label="Wen Tjun, back to home"
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M2 12h19m-7-7 7 7-7 7" />
+            </svg>
+            Wen Tjun
+          </Link>
+        </header>
+        <Journal
+          groups={groups}
+          reader={reader}
+          currentMonth={currentMonth}
+          interactive={interactive}
+        />
+        <footer className={styles.edge}>
+          {interactive && (
+            <Keeper
+              debug={debug}
+              current={currentLocation}
+              selectedId={selectedId}
+              pace={pace}
+              homeArrival={homeArrival}
+              onReturn={() => {
+                reader.select(currentLocation.id);
+                listRef.current
+                  ?.querySelector<HTMLButtonElement>('button[data-stop]')
+                  ?.focus({ preventScroll: true });
+              }}
+            />
+          )}
+        </footer>
+        <div
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          className={styles.sr}
+        >
+          {stateLabel} {selectedPlace.city}
+          {selectedPlace.city !== selectedPlace.country &&
+            `, ${selectedPlace.country}`}
+          {selectedVisit && ` · ${formatMonth(selectedVisit.month)}`}
+          {selectedVisit?.isResidence && ' · Lived here'}
+          {selectedVisit?.note && ` · ${selectedVisit.note}`}
+        </div>
       </div>
-    </div>
+      {DebugPanel &&
+        debug &&
+        interactive &&
+        ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) &&
+        new URLSearchParams(location.search).get('debug') === 'true' && (
+          <Suspense fallback={null}>
+            <DebugPanel
+              tools={debug}
+              groups={groups}
+              journey={journey}
+              reader={reader}
+              previewMonth={previewMonth}
+              setPreviewMonth={setPreviewMonth}
+              currentMonth={currentMonth}
+            />
+          </Suspense>
+        )}
+    </>
   );
 }

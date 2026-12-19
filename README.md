@@ -19,7 +19,14 @@ pnpm dev
 
 Open <http://localhost:3000> for the homepage and <http://localhost:3000/whereabouts> for the travel map.
 In development, <http://localhost:3000/?debug=true> adds local controls for Singapore time,
-lighting, cat behavior and wind. The static export omits this panel.
+lighting, cat behavior and wind.
+Open <http://localhost:3000/whereabouts?debug=true> to inspect trip IDs, grouped
+stops and dates. Choose a journey or select a stop to move the map. Preview a
+different month to check planned visits. Map shows camera bounds, pins and the
+current caption. Light and Curl let you try the Singapore clock, breeze and cat
+gestures. Collapse the controls to see the full layout. Reset returns to the
+current location and live clock. Neither panel writes to the travel record and
+both are omitted from the static export.
 
 ## Quality checks
 
@@ -49,7 +56,7 @@ pnpm test:e2e tests/atlas-light.spec.ts tests/whereabouts.spec.ts tests/map-clus
 With `pnpm dev` running, check the development controls and run the accessibility scan.
 
 ```sh
-TEST_ROOM_DEBUG=1 PLAYWRIGHT_BASE_URL=http://localhost:3000 pnpm test:e2e tests/room-debug.spec.ts
+TEST_ROOM_DEBUG=1 PLAYWRIGHT_BASE_URL=http://localhost:3000 pnpm test:e2e tests/room-debug.spec.ts tests/whereabouts-debug.spec.ts
 pnpm test:a11y
 ```
 

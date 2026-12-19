@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { CatHead, Paw } from '../home/cat';
 import { createCatMotion } from '../home/cat-motion';
 import homeStyles from '../home/home.module.css';
+import type { DebugRef } from './atlas-debug';
 import type { Place } from './places';
 import type { useTravelStory } from './use-travel-story';
 import styles from './whereabouts.module.css';
@@ -49,12 +50,14 @@ interface Events {
 }
 
 export default function Keeper({
+  debug,
   current,
   selectedId,
   pace,
   homeArrival,
   onReturn,
 }: {
+  debug?: DebugRef;
   current: Place;
   selectedId: string;
   pace: ReturnType<typeof useTravelStory>['pace'];
@@ -265,16 +268,34 @@ export default function Keeper({
     window.addEventListener('pointermove', follow, { signal, passive: true });
     document.addEventListener('visibilitychange', reset, { signal });
     mq.addEventListener('change', reset, { signal });
+    if (process.env.NODE_ENV === 'development' && debug) {
+      debug.current.curl = {
+        sleep,
+        wake() {
+          clear();
+          awake();
+          aim();
+        },
+        blink() {
+          clear();
+          motion.stop();
+          awake();
+          motion.slowBlink();
+        },
+        reset,
+      };
+    }
     events.current = { watch, arrive, settled };
     reset();
     return () => {
+      if (debug) delete debug.current.curl;
       events.current = null;
       cleanup.abort();
       clear();
       motion.stop();
       stopGaze();
     };
-  }, []);
+  }, [debug]);
   useLayoutEffect(() => {
     if (prior.current !== selectedId) {
       prior.current = selectedId;
